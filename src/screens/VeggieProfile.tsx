@@ -620,12 +620,16 @@ function VerifyRow({
   );
 }
 
-/** "n/195 countries" under the name; hidden until the member has added one. */
+/**
+ * "n/195 countries" under the name; hidden until the member has added a
+ * country or earned a meetup stamp (then the globe has something to show).
+ */
 function VeggieCountries({ profileId, firstName }: { profileId: string; firstName: string }) {
   const navigate = useNavigate();
   const q = useProfileCountries(profileId);
   const count = q.data?.available ? q.data.codes.length : 0;
-  if (!count) return null;
+  const stamps = q.data?.available ? q.data.stamps.length : 0;
+  if (!count && !stamps) return null;
   return (
     <CountriesPill
       className="mt-3"

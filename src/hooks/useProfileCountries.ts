@@ -25,7 +25,10 @@ export function useSaveMyCountries(profileId: string | null | undefined) {
   const test = useTestMode();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (codes: string[]) => (test ? mockSaveCountries(codes) : saveMyCountries(codes)),
+    mutationFn: (codes: string[]) =>
+      test
+        ? mockSaveCountries(codes)
+        : saveMyCountries(codes, profileId ? qc.getQueryData<ProfileCountries>([...COUNTRIES_KEYS.of(profileId), "live"]) : undefined),
     onSuccess: (data) => {
       if (profileId) qc.setQueryData([...COUNTRIES_KEYS.of(profileId), test ? "test" : "live"], data);
       qc.invalidateQueries({ queryKey: ["profile-countries"] });

@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useProfileCountries, useSaveMyCountries } from "@/hooks/useProfileCountries";
 import { CountriesPill } from "@/components/profile/CountriesPill";
 import { countryByCode, flagEmoji, isCountryCode, searchCountries, type Country } from "@/lib/countries";
+import type { CountryStamp, GlobePin, GlobeTrip } from "@/lib/profileCountries";
 import { MAPBOX_PUBLIC_TOKEN, normalizeFallbackGlyphUrl, webglSupported } from "@/lib/mapPrototype";
 import { reducedMotion } from "@/lib/celebrations";
 import { safeBack } from "@/lib/navigation";
@@ -23,16 +24,26 @@ import { cn } from "@/lib/utils";
  * drawn as dots. Falls back to MapLibre + CARTO dark when the Mapbox token is
  * missing or unauthorised, and to a plain list when WebGL is unavailable.
  *
+ * On top of the visited layer the globe shows, like NomadTable's profile map:
+ * the Home City country in amber, a pin for where the member is now (current
+ * trip city, else Home City), a plane per upcoming trip, and "passport
+ * stamps" counting verified meetups per country. Those come from the backend
+ * (see migration 20261129100000_profile_globe.sql) and are read-only here.
+ *
  * Routes: /you/countries (edit own) and /veggie/:id/countries (view only).
  */
 
 const GLOBE_FILL = "#3fa86a";
 const GLOBE_GLOW = "#64c48c";
+const HOME_FILL = "#d9a441";
+const HOME_GLOW = "#f1c766";
+const STAMP = "#ffd166";
 const SPACE = "#05070f";
 const DATA_URL = `${import.meta.env.BASE_URL}data/countries-110m.json`;
 const MAPBOX_DARK_STYLE = "mapbox://styles/mapbox/dark-v11";
 const FALLBACK_DARK_STYLE = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
 const SELECTED_LAYERS = ["vm-country-fill", "vm-country-glow"] as const;
+const HOME_LAYERS = ["vm-home-fill", "vm-home-glow"] as const;
 // Night-side palette for the fallback basemap (CARTO dark-matter ships a
 // grey ocean and black land; NomadTable's globe is navy water, slate land).
 const NIGHT = { water: "#0a1324", land: "#1b2434", border: "#44546e", label: "#aab4c8" };
@@ -77,18 +88,85 @@ function selectedFilter(codes: string[]) {
   return ["in", ["get", "c"], ["literal", codes]];
 }
 
-function dotsCollection(codes: string[]) {
+function homeFilter(home: string | null) {
+  return ["==", ["get", "c"], home ?? ""];
+}
+
+/** Micro-states have no polygon: visited ones (and the home country) are dots. */
+function dotsCollection(codes: string[], home: string | null) {
+  const all = home && !codes.includes(home) ? [...codes, home] : codes;
   return {
     type: "FeatureCollection",
-    features: codes
+    features: all
       .map(countryByCode)
       .filter((c): c is Country => !!c && c.dot === true)
       .map((c) => ({
         type: "Feature",
-        properties: { c: c.code, n: c.name },
+        properties: { c: c.code, n: c.name, h: c.code === home },
         geometry: { type: "Point", coordinates: [c.lng, c.lat] },
       })),
   };
+}
+
+function shortDate(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+/** Passport stamp: a dashed gold disc with the meetup count. */
+function stampElement(stamp: CountryStamp, country: Country, onClick: () => void): HTMLElement {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "vm-stamp w-[30px] h-[30px] rounded-full flex items-center justify-center text-[12px] font-bold tabular-nums cursor-pointer";
+  el.style.background = "rgba(13,18,32,0.92)";
+  el.style.border = `2px dashed ${STAMP}`;
+  el.style.color = STAMP;
+  el.style.boxShadow = "0 0 0 2px rgba(13,18,32,0.6)";
+  el.textContent = String(stamp.meetups);
+  el.setAttribute("aria-label", `${stamp.meetups} ${stamp.meetups === 1 ? "meetup" : "meetups"} in ${country.name}`);
+  el.title = `${stamp.meetups} ${stamp.meetups === 1 ? "meetup" : "meetups"} in ${country.name}`;
+  el.addEventListener("click", (e) => {
+    e.stopPropagation();
+    onClick();
+  });
+  return el;
+}
+
+/** Where the member is now: a pulsing dot with the city underneath. */
+function pinElement(pin: GlobePin, onClick: () => void): HTMLElement {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "vm-pin relative w-3.5 h-3.5 cursor-pointer";
+  el.setAttribute("aria-label", pin.kind === "trip" ? `Currently in ${pin.city}` : `Lives in ${pin.city}`);
+  el.innerHTML =
+    `<span class="absolute inset-0 rounded-full animate-ping" style="background:${GLOBE_GLOW};opacity:.6"></span>` +
+    `<span class="absolute inset-0 rounded-full" style="background:${GLOBE_FILL};box-shadow:0 0 0 2px #fff"></span>` +
+    `<span class="absolute top-full left-1/2 -translate-x-1/2 mt-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold text-white" style="background:rgba(13,18,32,0.85)">${escapeHtml(pin.city)}</span>`;
+  el.addEventListener("click", (e) => {
+    e.stopPropagation();
+    onClick();
+  });
+  return el;
+}
+
+/** Upcoming trip: a plane chip with the city and start date. */
+function tripElement(trip: GlobeTrip, onClick: () => void): HTMLElement {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "vm-trip whitespace-nowrap rounded-full pl-1.5 pr-2 py-0.5 text-[11px] font-medium text-white cursor-pointer";
+  el.style.background = "rgba(13,18,32,0.85)";
+  el.style.border = "1px solid rgba(255,255,255,0.25)";
+  el.innerHTML = `<span aria-hidden>✈︎</span> ${escapeHtml(trip.city)} <span style="opacity:.65">· ${escapeHtml(shortDate(trip.start_date))}</span>`;
+  el.setAttribute("aria-label", `Trip to ${trip.city} from ${trip.start_date} to ${trip.end_date}`);
+  el.addEventListener("click", (e) => {
+    e.stopPropagation();
+    onClick();
+  });
+  return el;
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
 }
 
 export default function CountriesGlobe() {
@@ -111,6 +189,9 @@ export default function CountriesGlobe() {
   const codes = useMemo(() => selected ?? query.data?.codes ?? [], [selected, query.data]);
   const codesRef = useRef(codes);
   codesRef.current = codes;
+  const home = query.data?.home?.country_code ?? null;
+  const homeRef = useRef(home);
+  homeRef.current = home;
   const dirty = !!query.data && !!selected && (selected.length !== query.data.codes.length || selected.some((c) => !query.data!.codes.includes(c)));
 
   const toggle = (code: string) => {
@@ -125,6 +206,11 @@ export default function CountriesGlobe() {
   const containerRef = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mapRef = useRef<any>(null);
+  // The map module (for Marker) and the markers currently on the globe.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const glRef = useRef<any>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const markersRef = useRef<any[]>([]);
   const [engine, setEngine] = useState<"mapbox" | "fallback">(() => (MAPBOX_PUBLIC_TOKEN ? "mapbox" : "fallback"));
   const [mapState, setMapState] = useState<"loading" | "ready" | "unsupported" | "error">(() => (webglSupported() ? "loading" : "unsupported"));
   const interactedRef = useRef(false);
@@ -146,6 +232,7 @@ export default function CountriesGlobe() {
         if (cancelled || !containerRef.current) return;
         if (engine === "mapbox") gl.accessToken = MAPBOX_PUBLIC_TOKEN;
         else gl.setWorkerUrl(maplibreWorkerUrl);
+        glRef.current = gl;
 
         const first = codesRef.current[0] ? countryByCode(codesRef.current[0]) : null;
         const center: [number, number] = first ? [first.lng, first.lat] : [106, 16];
@@ -202,7 +289,7 @@ export default function CountriesGlobe() {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const firstSymbol = (map.getStyle()?.layers ?? []).find((l: any) => l.type === "symbol")?.id;
           map.addSource("vm-countries", { type: "geojson", data: DATA_URL });
-          map.addSource("vm-dots", { type: "geojson", data: dotsCollection(codesRef.current) });
+          map.addSource("vm-dots", { type: "geojson", data: dotsCollection(codesRef.current, homeRef.current) });
           map.addLayer(
             { id: "vm-country-hit", type: "fill", source: "vm-countries", paint: { "fill-color": "#000000", "fill-opacity": 0 } },
             firstSymbol,
@@ -227,14 +314,35 @@ export default function CountriesGlobe() {
             },
             firstSymbol,
           );
+          // Home country on top of the visited layer, in its own colour.
+          map.addLayer(
+            {
+              id: "vm-home-fill",
+              type: "fill",
+              source: "vm-countries",
+              filter: homeFilter(homeRef.current),
+              paint: { "fill-color": HOME_FILL, "fill-opacity": 0.6 },
+            },
+            firstSymbol,
+          );
+          map.addLayer(
+            {
+              id: "vm-home-glow",
+              type: "line",
+              source: "vm-countries",
+              filter: homeFilter(homeRef.current),
+              paint: { "line-color": HOME_GLOW, "line-width": 2.5, "line-blur": 3, "line-opacity": 0.95 },
+            },
+            firstSymbol,
+          );
           map.addLayer({
             id: "vm-dots",
             type: "circle",
             source: "vm-dots",
             paint: {
               "circle-radius": 5,
-              "circle-color": GLOBE_FILL,
-              "circle-stroke-color": GLOBE_GLOW,
+              "circle-color": ["case", ["==", ["get", "h"], true], HOME_FILL, GLOBE_FILL],
+              "circle-stroke-color": ["case", ["==", ["get", "h"], true], HOME_GLOW, GLOBE_GLOW],
               "circle-stroke-width": 2,
               "circle-blur": 0.2,
             },
@@ -275,12 +383,21 @@ export default function CountriesGlobe() {
     return () => {
       cancelled = true;
       if (spinTimer != null) window.clearTimeout(spinTimer);
+      for (const m of markersRef.current) {
+        try {
+          m.remove();
+        } catch {
+          /* already gone */
+        }
+      }
+      markersRef.current = [];
       try {
         mapRef.current?.remove();
       } catch {
         /* already gone */
       }
       mapRef.current = null;
+      glRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuild only when the engine changes
   }, [engine]);
@@ -291,11 +408,12 @@ export default function CountriesGlobe() {
     if (!map || mapState !== "ready") return;
     try {
       for (const layer of SELECTED_LAYERS) map.setFilter(layer, selectedFilter(codes));
-      map.getSource("vm-dots")?.setData(dotsCollection(codes));
+      for (const layer of HOME_LAYERS) map.setFilter(layer, homeFilter(home));
+      map.getSource("vm-dots")?.setData(dotsCollection(codes, home));
     } catch {
       /* style not ready yet */
     }
-  }, [codes, mapState]);
+  }, [codes, home, mapState]);
 
   const flyTo = (c: Country) => {
     interactedRef.current = true;
@@ -307,6 +425,52 @@ export default function CountriesGlobe() {
       /* ignore */
     }
   };
+  const flyToPlace = (lng: number, lat: number) => {
+    interactedRef.current = true;
+    const map = mapRef.current;
+    if (!map || mapState !== "ready") return;
+    try {
+      map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 4), duration: reducedMotion() ? 0 : 1200 });
+    } catch {
+      /* ignore */
+    }
+  };
+  const flyToRef = useRef({ flyTo, flyToPlace });
+  flyToRef.current = { flyTo, flyToPlace };
+
+  // Stamps, the "I'm here" pin and upcoming trips are HTML markers, so they
+  // look identical on Mapbox and MapLibre and need no glyph fonts.
+  const stamps = query.data?.stamps;
+  const pin = query.data?.pin;
+  const trips = query.data?.trips;
+  useEffect(() => {
+    const map = mapRef.current;
+    const gl = glRef.current;
+    if (!map || !gl || mapState !== "ready") return;
+    for (const m of markersRef.current) {
+      try {
+        m.remove();
+      } catch {
+        /* already gone */
+      }
+    }
+    markersRef.current = [];
+    const add = (el: HTMLElement, lng: number, lat: number, offset: [number, number] = [0, 0]) => {
+      try {
+        markersRef.current.push(new gl.Marker({ element: el, anchor: "center", offset }).setLngLat([lng, lat]).addTo(map));
+      } catch {
+        /* marker unsupported; the globe still works */
+      }
+    };
+    // Stamps sit up-right of the country centroid so a city pin in the same
+    // country (often near the centroid) does not cover the count.
+    for (const s of stamps ?? []) {
+      const c = countryByCode(s.country_code);
+      if (c) add(stampElement(s, c, () => flyToRef.current.flyTo(c)), c.lng, c.lat, [14, -14]);
+    }
+    for (const t of trips ?? []) add(tripElement(t, () => flyToRef.current.flyToPlace(t.lng, t.lat)), t.lng, t.lat);
+    if (pin) add(pinElement(pin, () => flyToRef.current.flyToPlace(pin.lng, pin.lat)), pin.lng, pin.lat);
+  }, [stamps, pin, trips, mapState, engine]);
 
   // ---- search ----
   const [q, setQ] = useState("");
@@ -425,6 +589,38 @@ export default function CountriesGlobe() {
           <p className="text-center text-sm text-white/70">This list isn't available.</p>
         ) : (
           <p className="text-center text-sm text-white/80 drop-shadow">{hint}</p>
+        )}
+        {!unavailable && mapState === "ready" && (home || pin || (stamps?.length ?? 0) > 0 || (trips?.length ?? 0) > 0) && (
+          <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-white/70" aria-label="Legend">
+            <li className="inline-flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-sm" style={{ background: GLOBE_FILL }} aria-hidden />
+              Visited
+            </li>
+            {home && (
+              <li className="inline-flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-sm" style={{ background: HOME_FILL }} aria-hidden />
+                Home
+              </li>
+            )}
+            {(stamps?.length ?? 0) > 0 && (
+              <li className="inline-flex items-center gap-1">
+                <span className="w-3 h-3 rounded-full" style={{ border: `1.5px dashed ${STAMP}` }} aria-hidden />
+                Meetup stamps
+              </li>
+            )}
+            {pin && (
+              <li className="inline-flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full" style={{ background: GLOBE_FILL, boxShadow: "0 0 0 1.5px #fff" }} aria-hidden />
+                {pin.kind === "trip" ? "There now" : "Lives here"}
+              </li>
+            )}
+            {(trips?.length ?? 0) > 0 && (
+              <li className="inline-flex items-center gap-1">
+                <span aria-hidden>✈︎</span>
+                Upcoming
+              </li>
+            )}
+          </ul>
         )}
         {engine === "fallback" && mapState === "ready" && (
           <p className="text-center text-[10px] text-white/40">
