@@ -50,6 +50,7 @@ import { usePublicCollection } from "@/hooks/useCollection";
 import { useProfileCountries } from "@/hooks/useProfileCountries";
 import { CountriesPill } from "@/components/profile/CountriesPill";
 import { KudosPill } from "@/components/profile/KudosPill";
+import { MutualsCard } from "@/components/profile/MutualsCard";
 import { profileLevel } from "@/lib/collection";
 import { PlaceCoverProvider, PlaceSticker } from "@/components/collection/PlaceSticker";
 import { MeetupInvitationSheet } from "@/components/invitations/MeetupInvitationSheet";
@@ -198,26 +199,14 @@ export default function VeggieProfile() {
 
 
 
-          {/* Mutual connections */}
-          {bundle.mutualConnections.length > 0 && (
+          {/* Mutuals + meetups together (viewing someone else) */}
+          {!isSelf && (bundle.mutualConnections.length > 0 || bundle.meetupsTogether > 0) && (
             <section className="px-5 mt-6">
-              <Card padding="md" className="flex items-center gap-3">
-                <div className="flex -space-x-2">
-                  {bundle.mutualConnections.slice(0, 4).map((m) => (
-                    <UserAvatar
-                      key={m.profileId}
-                      name={m.displayName}
-                      src={m.avatarUrl ?? undefined}
-                      size="sm"
-                      ring
-                    />
-                  ))}
-                </div>
-                <div className="text-xs text-charcoal-muted">
-                  {bundle.mutualConnections.length} mutual{" "}
-                  {bundle.mutualConnections.length === 1 ? "connection" : "connections"}
-                </div>
-              </Card>
+              <MutualsCard
+                firstName={bundle.profile.firstName}
+                meetupsTogether={bundle.meetupsTogether}
+                mutuals={bundle.mutualConnections}
+              />
             </section>
           )}
 

@@ -35,10 +35,16 @@ export interface VeggieProfileBundle {
     placesSupported: number;
     verifiedConnections: number;
   };
+  /** Ended meetups the viewer and this member were both at (0 on own profile). */
+  meetupsTogether: number;
   mutualConnections: {
     profileId: string;
     displayName: string;
     avatarUrl: string | null;
+    /** Ended meetups the viewer and this mutual were both at. */
+    meetupsWithMe: number;
+    /** Ended meetups this member and the mutual were both at. */
+    meetupsWithThem: number;
   }[];
 }
 
@@ -126,7 +132,14 @@ export async function fetchVeggieProfileBundle(
   ]);
   const connSummary = (connSummaryRes?.data ?? null) as {
     verified_connections?: number;
-    mutual_connections?: { profileId: string; displayName: string; avatarUrl: string | null }[];
+    meetups_together?: number;
+    mutual_connections?: {
+      profileId: string;
+      displayName: string;
+      avatarUrl: string | null;
+      meetupsWithMe?: number;
+      meetupsWithThem?: number;
+    }[];
   } | null;
 
 
@@ -170,8 +183,14 @@ export async function fetchVeggieProfileBundle(
       profileId: m.profileId,
       displayName: m.displayName,
       avatarUrl: m.avatarUrl ?? null,
+      meetupsWithMe: Math.max(0, Number(m.meetupsWithMe ?? 0) || 0),
+      meetupsWithThem: Math.max(0, Number(m.meetupsWithThem ?? 0) || 0),
     }));
   }
+  const meetupsTogether =
+    currentProfileId && currentProfileId !== targetProfileId
+      ? Math.max(0, Number(connSummary?.meetups_together ?? 0) || 0)
+      : 0;
 
 
   // Combine upcoming: hosted + attending, sorted
@@ -207,6 +226,7 @@ export async function fetchVeggieProfileBundle(
       placesSupported: uniquePlaces.size,
       verifiedConnections: connSummary?.verified_connections ?? 0,
     },
+    meetupsTogether,
     mutualConnections,
   };
 }
