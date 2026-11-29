@@ -49,6 +49,7 @@ import { fetchPublicCommunityImpact } from "@/lib/communityImpact";
 import { usePublicCollection } from "@/hooks/useCollection";
 import { useProfileCountries } from "@/hooks/useProfileCountries";
 import { CountriesPill } from "@/components/profile/CountriesPill";
+import { KudosPill } from "@/components/profile/KudosPill";
 import { profileLevel } from "@/lib/collection";
 import { PlaceCoverProvider, PlaceSticker } from "@/components/collection/PlaceSticker";
 import { MeetupInvitationSheet } from "@/components/invitations/MeetupInvitationSheet";
@@ -185,6 +186,7 @@ export default function VeggieProfile() {
             <VeggieCountries profileId={bundle.profile.id} firstName={bundle.profile.firstName} />
             <div className="mt-3 flex items-center gap-2 flex-wrap justify-center">
               <DietaryBadge dietary={bundle.profile.dietary} />
+              <KudosPill profileId={bundle.profile.id} />
               {bundle.profile.isActiveHost && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-muted text-charcoal">
                   <Sparkles className="w-3 h-3" />

@@ -28,6 +28,7 @@ import { AnimatedNumber } from "@/components/app/AnimatedNumber";
 import { fireConfetti, takeLevelUp } from "@/lib/celebrations";
 import { TestModeToggle } from "@/components/app/TestMode";
 import { CountriesPill } from "@/components/profile/CountriesPill";
+import { KudosPill } from "@/components/profile/KudosPill";
 import { useProfileCountries } from "@/hooks/useProfileCountries";
 import {
   AppHeader,
@@ -227,12 +228,16 @@ export default function You() {
               {profile.bio}
             </p>
           )}
-          {isActiveHost && (
-            <span className="mt-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-muted text-charcoal-muted">
-              <Sparkles className="w-2.5 h-2.5" />
-              Active Host
-            </span>
-          )}
+          {/* Active Host + thumbs up received after meetups */}
+          <div className="mt-3 flex items-center gap-2 flex-wrap justify-center empty:hidden">
+            {isActiveHost && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-muted text-charcoal-muted">
+                <Sparkles className="w-2.5 h-2.5" />
+                Active Host
+              </span>
+            )}
+            <KudosPill profileId={profile.id} />
+          </div>
 
           {/* Countries visited: "3/195 countries · 1.5% of the world" → globe editor */}
           <CountriesPill

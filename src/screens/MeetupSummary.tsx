@@ -51,6 +51,7 @@ import {
 } from "@/components/ui/dialog";
 import { useRealtimeEpoch } from "@/hooks/useRealtimeEpoch";
 import { MemoryCardEditor } from "@/components/collection/MemoryCardEditor";
+import { KudosCard } from "@/components/meetup/KudosCard";
 
 const RATING_OPTIONS: { value: FeedbackRating; label: string; hint: string }[] = [
   { value: "great", label: "Great experience", hint: "I'd do this again." },
@@ -177,6 +178,9 @@ export default function MeetupSummary() {
               date={s.meetup.date}
               placeLabel={s.place?.name ?? s.meetup.custom_location_name ?? null}
             />
+            {/* Thumbs up / down for the people who were there (host included).
+                The card renders nothing when the member wasn't checked in. */}
+            <KudosCard meetupId={id} />
             {!s.is_host && (
               <>
                 {(s.attendance_status === "checked_in" ||
