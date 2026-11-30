@@ -341,6 +341,54 @@ export type Database = {
         }
         Relationships: []
       }
+      city_chat_messages: {
+        Row: {
+          body: string
+          city_id: string
+          client_token: string | null
+          created_at: string
+          deleted_at: string | null
+          id: string
+          sender_id: string | null
+          type: Database["public"]["Enums"]["message_type"]
+        }
+        Insert: {
+          body: string
+          city_id: string
+          client_token?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          sender_id?: string | null
+          type?: Database["public"]["Enums"]["message_type"]
+        }
+        Update: {
+          body?: string
+          city_id?: string
+          client_token?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          sender_id?: string | null
+          type?: Database["public"]["Enums"]["message_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "city_chat_messages_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "city_chat_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       community_place_detail_changes: {
         Row: {
           after_data: Json
@@ -3542,6 +3590,10 @@ export type Database = {
         Returns: Json
       }
       check_in_to_meetup: { Args: { _meetup_id: string }; Returns: Json }
+      city_chat_can_post: {
+        Args: { _city_id: string; _me: string }
+        Returns: boolean
+      }
       complete_community_place_identity_review: {
         Args: {
           _acknowledge_large_move?: boolean
@@ -3667,6 +3719,7 @@ export type Database = {
         Args: { _invitation_id: string }
         Returns: undefined
       }
+      delete_city_chat_message: { Args: { _message_id: string }; Returns: Json }
       delete_community_place_photo: {
         Args: { _photo_id: string }
         Returns: Json
@@ -3751,6 +3804,16 @@ export type Database = {
       }
       get_beta_operational_failures: {
         Args: { _hours?: number; _limit?: number }
+        Returns: Json
+      }
+      get_city_chat_context: { Args: { _city_id: string }; Returns: Json }
+      get_city_chat_thread: {
+        Args: {
+          _before_created_at?: string
+          _before_id?: string
+          _city_id: string
+          _limit?: number
+        }
         Returns: Json
       }
       get_community_place_activity: {
@@ -3854,6 +3917,7 @@ export type Database = {
           profile_id: string
         }[]
       }
+      get_my_city_chats: { Args: never; Returns: Json }
       get_my_collection: { Args: never; Returns: Json }
       get_my_community_impact: { Args: never; Returns: Json }
       get_my_dm_inbox: { Args: never; Returns: Json }
@@ -4310,6 +4374,10 @@ export type Database = {
           _reason_code?: string
         }
         Returns: undefined
+      }
+      send_city_chat_message: {
+        Args: { _body: string; _city_id: string; _client_token?: string }
+        Returns: Json
       }
       send_connection_request: {
         Args: { _target_profile_id: string }

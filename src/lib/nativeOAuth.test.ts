@@ -104,6 +104,19 @@ describe("native Google OAuth", () => {
     );
   });
 
+  it("exchanges the code alone when the library provides no flow id", async () => {
+    mocks.signInWithOAuth.mockResolvedValue({
+      data: { provider: "google", url: "https://veggiemeet.app/auth" },
+      error: null,
+    });
+    await startNativeGoogleSignIn();
+    const result = await completeNativeGoogleSignIn(
+      `${NATIVE_AUTH_CALLBACK_URL}?code=authorization-code`,
+    );
+    expect(result.error).toBeNull();
+    expect(mocks.exchangeCodeForSession).toHaveBeenCalledWith("authorization-code");
+  });
+
   it("does not exchange an explicit provider error", async () => {
     const result = await completeNativeGoogleSignIn(
       `${NATIVE_AUTH_CALLBACK_URL}?error=access_denied`,

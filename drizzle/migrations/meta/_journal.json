@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796005895260,
+      "tag": "0000_city_chat_messages",
+      "breakpoints": true
+    }
+  ]
+}

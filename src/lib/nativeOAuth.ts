@@ -99,7 +99,7 @@ export async function startNativeGoogleSignIn(): Promise<NativeOAuthResult> {
     if (error) return { error };
     if (!data.url) return { error: new Error("Google sign-in URL was not returned.") };
 
-    storeFlowId(data.flowId);
+    storeFlowId((data as typeof data & { flowId?: string }).flowId);
     await Browser.open({
       url: data.url,
       presentationStyle: "fullscreen",
@@ -121,10 +121,13 @@ export async function completeNativeGoogleSignIn(rawUrl: string): Promise<Native
   }
 
   const flowId = consumeFlowId(callback.flowId);
-  const { error } = await supabase.auth.exchangeCodeForSession(
-    callback.code,
-    flowId ? { flowId } : undefined,
-  );
+  const exchangeCode = supabase.auth.exchangeCodeForSession.bind(supabase.auth) as (
+    code: string,
+    options?: { flowId: string },
+  ) => ReturnType<typeof supabase.auth.exchangeCodeForSession>;
+  const { error } = await (flowId
+    ? exchangeCode(callback.code, { flowId })
+    : exchangeCode(callback.code));
   return { error: error ?? null };
 }
 
