@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { MapPin, Plane, Users } from "lucide-react";
+import { MapPin, Plane, Sparkles, Users } from "lucide-react";
 import { Card, EmptyState, SecondaryButton, UserAvatar } from "@/components/app";
 import { ResultReasonPill } from "@/components/search/ResultReasonPill";
 import { ResultSkeleton } from "@/components/search/ResultSkeleton";
@@ -233,7 +233,13 @@ export function VeggiePresenceCard({ result }: { result: VeggieHereResult }) {
             {result.is_active_host && <span className="text-primary">· Active Host</span>}
           </div>
           {result.bio && <p className="text-xs text-charcoal-muted mt-1 line-clamp-2">{result.bio}</p>}
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {result.suggested && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
+                <Sparkles className="w-3 h-3" aria-hidden />
+                Suggested
+              </span>
+            )}
             <ResultReasonPill label={result.reason_label} />
           </div>
         </div>

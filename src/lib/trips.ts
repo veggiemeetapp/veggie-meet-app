@@ -17,6 +17,8 @@ export type Presence = "lives_here" | "visiting";
 
 /** Same shape as a search result, plus how the member is present in the city. */
 export interface VeggieHereResult extends VeggieResult {
+  /** Strong match (met before, mutuals, shared interests…): shows a "Suggested" tag. */
+  suggested?: boolean;
   presence: Presence;
   visit_start: string | null;
   visit_end: string | null;
