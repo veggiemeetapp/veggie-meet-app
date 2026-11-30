@@ -41,6 +41,12 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY),
   },
   auth: {
+    // The auth storage key defaults to the first hostname label of
+    // SUPABASE_URL. The URL moved from <ref>.supabase.co to a lovable.cloud
+    // gateway, so pin the original key: every signed-in member (web and iOS)
+    // still holds their session under it, and a new key would leave them
+    // stuck on "Still restoring your session" with a token nobody reads.
+    storageKey: 'sb-bmlchfrhdcafyfysnfok-auth-token',
     storage: brokeredPreviewStorage(),
     persistSession: true,
     autoRefreshToken: true,
