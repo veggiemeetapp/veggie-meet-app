@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Leaf, Search, MessageCircle, MoreVertical, Trash2 } from "lucide-react";
+import { Leaf, Search, MessageCircle, MoreVertical, Trash2, Users } from "lucide-react";
 import {
   AppHeader,
   Card,
@@ -27,6 +27,8 @@ import {
   type DMInboxItem,
 } from "@/lib/directMessages";
 import { showErrorToast } from "@/lib/errorToast";
+import { fetchMyCityChats, type CityRoom } from "@/lib/cityChat";
+import { flagEmoji } from "@/lib/countries";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -122,6 +124,15 @@ export default function Chats() {
     };
   }, [profile?.id, qc, realtimeEpoch]);
 
+  // City rooms: Home City + current/soon trips. Always listed first.
+  const roomsQuery = useQuery({
+    queryKey: ["city-rooms", profile?.id],
+    enabled: !!profile?.id,
+    queryFn: fetchMyCityChats,
+    staleTime: 30_000,
+  });
+  const rooms = roomsQuery.data ?? [];
+
   const items = inboxQuery.data ?? [];
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -216,6 +227,17 @@ export default function Chats() {
         </div>
       )}
 
+      {rooms.length > 0 && !q.trim() && (
+        <section className="px-5 mb-4" aria-label="City chats">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-charcoal-muted mb-2">City chats</h2>
+          <ul className="space-y-2">
+            {rooms.map((r) => (
+              <CityRoomRow key={r.city_id} room={r} meId={profile!.id} />
+            ))}
+          </ul>
+        </section>
+      )}
+
       {inboxQuery.isLoading ? (
         <div className="px-5 space-y-2">
           {[0, 1, 2].map((i) => (
@@ -268,6 +290,42 @@ export default function Chats() {
         onConfirm={confirmDelete}
       />
     </>
+  );
+}
+
+function CityRoomRow({ room, meId }: { room: CityRoom; meId: string }) {
+  const prefix = room.last_sender_id === meId ? "You: " : room.last_sender_name ? `${room.last_sender_name.split(/\s+/)[0]}: ` : "";
+  return (
+    <li>
+      <Link to={`/city/${room.city_id}/chat`} className="block" aria-label={`${room.city_name} Veggies city chat`}>
+        <Card interactive className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-full bg-soft-green text-xl flex items-center justify-center shrink-0" aria-hidden>
+            {flagEmoji(room.country_code)}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <h3 className="font-medium text-charcoal truncate">{room.city_name} Veggies</h3>
+              <span className="ml-auto shrink-0 text-[11px] text-charcoal-muted">{formatInboxTime(room.last_message_at)}</span>
+            </div>
+            <div className="flex items-center gap-2 mt-0.5">
+              <p className="text-sm text-charcoal-muted truncate flex-1">
+                {room.last_message_is_deleted ? (
+                  <span className="italic">{MESSAGE_DELETED_LABEL}</span>
+                ) : room.last_message_body ? (
+                  `${prefix}${room.last_message_body}`
+                ) : (
+                  "Say hello to veggies in town 👋"
+                )}
+              </p>
+              <span className="shrink-0 inline-flex items-center gap-1 text-[11px] text-charcoal-muted">
+                <Users className="w-3 h-3" aria-hidden />
+                {room.present_count}
+              </span>
+            </div>
+          </div>
+        </Card>
+      </Link>
+    </li>
   );
 }
 

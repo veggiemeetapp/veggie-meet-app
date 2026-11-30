@@ -18,6 +18,7 @@ const HIDDEN_NAV_PATTERNS = [
   /^\/join\//,
   /^\/group\//,
   /^\/chat\//,
+  /^\/city\/[^/]+\/chat/,
   /^\/dm\//,
   /^\/meetup-created\//,
   /^\/onboarding/,

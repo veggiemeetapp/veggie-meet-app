@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Plane } from "lucide-react";
+import { MessageCircle, Plane } from "lucide-react";
 import { AppHeader, BackButton, Card, SecondaryButton } from "@/components/app";
 import { VeggiePresenceList } from "@/components/veggies/VeggiePresenceList";
 import { useLocationContext } from "@/hooks/useLocation";
@@ -24,6 +24,19 @@ export default function VeggiesHere() {
         left={<BackButton fallback="/community" />}
         title={city ? `Veggies in ${city.name}` : "Veggies here"}
         subtitle="Living here or visiting right now"
+        right={
+          city ? (
+            <button
+              type="button"
+              onClick={() => navigate(`/city/${city.id}/chat`)}
+              aria-label={`Open ${city.name} city chat`}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-soft-green text-primary text-xs font-semibold"
+            >
+              <MessageCircle className="w-4 h-4" aria-hidden />
+              City chat
+            </button>
+          ) : undefined
+        }
       />
       <div className="px-5 mt-2 space-y-4">
         {city && !isMyHome && !hasTripHere && !tripsQ.isPending && (

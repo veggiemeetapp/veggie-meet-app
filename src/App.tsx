@@ -58,6 +58,7 @@ const Search = lazy(() => import("./screens/Search"));
 const Impact = lazy(() => import("./screens/Impact"));
 const Plans = lazy(() => import("./screens/Plans"));
 const VeggiesHere = lazy(() => import("./screens/VeggiesHere"));
+const CityChat = lazy(() => import("./screens/CityChat"));
 const MyTrips = lazy(() => import("./screens/MyTrips"));
 const TripOverlaps = lazy(() => import("./screens/TripOverlaps"));
 const Collection = lazy(() => import("./screens/Collection"));
@@ -262,6 +263,7 @@ const App = () => (
 
                 <Route path="/network" element={gated(<VeggieNetwork />)} />
                 <Route path="/veggies" element={gated(<VeggiesHere />)} />
+                <Route path="/city/:id/chat" element={gated(<CityChat />)} />
                 <Route path="/you/trips" element={gated(<MyTrips />)} />
                 <Route path="/trips/:id" element={gated(<TripOverlaps />)} />
                 <Route path="/you/collection" element={gated(<Collection />)} />
