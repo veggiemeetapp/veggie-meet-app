@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { AppHeader, Card, UserAvatar, BackButton } from "@/components/app";
 import { ProfilePeekSheet } from "@/components/profile/ProfilePeekSheet";
+import { PollsPanel } from "@/components/chat/PollsPanel";
 import {
   Dialog,
   DialogContent,
@@ -619,6 +620,10 @@ export default function MeetupChat() {
           </Card>
         </div>
       )}
+
+      {/* Polls (meetup scope = this chat id). Creating one posts a system line
+          into the thread, which arrives through the realtime refresh. */}
+      {isDb && id && context.can_read && <PollsPanel scope="meetup" scopeId={id} />}
 
       <div className="flex-1 min-h-0 min-w-0 page-x py-4 space-y-3 overflow-y-auto overflow-x-hidden">
         {hasMore && (

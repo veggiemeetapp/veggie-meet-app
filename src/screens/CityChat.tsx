@@ -5,6 +5,7 @@ import { EyeOff, Loader2, MoreVertical, Plane, Send, Trash2, Users } from "lucid
 import { toast } from "sonner";
 import { AppHeader, BackButton, UserAvatar } from "@/components/app";
 import { ProfilePeekSheet } from "@/components/profile/ProfilePeekSheet";
+import { PollsPanel } from "@/components/chat/PollsPanel";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -200,6 +201,7 @@ export default function CityChat() {
         }
       />
 
+      {valid && id && !loading && <PollsPanel scope="city" scopeId={id} />}
 
       <div className="flex-1 min-h-0 min-w-0 page-x py-4 space-y-3 overflow-y-auto overflow-x-hidden">
         {loading ? (
