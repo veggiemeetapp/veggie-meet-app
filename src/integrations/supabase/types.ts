@@ -1921,6 +1921,55 @@ export type Database = {
           },
         ]
       }
+      meetup_kudos: {
+        Row: {
+          created_at: string
+          from_profile_id: string
+          is_up: boolean
+          meetup_id: string
+          to_profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          from_profile_id: string
+          is_up: boolean
+          meetup_id: string
+          to_profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          from_profile_id?: string
+          is_up?: boolean
+          meetup_id?: string
+          to_profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meetup_kudos_from_profile_id_fkey"
+            columns: ["from_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meetup_kudos_meetup_id_fkey"
+            columns: ["meetup_id"]
+            isOneToOne: false
+            referencedRelation: "meetups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meetup_kudos_to_profile_id_fkey"
+            columns: ["to_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       meetup_location_changes: {
         Row: {
           changed_at: string
@@ -2032,6 +2081,57 @@ export type Database = {
             columns: ["old_community_place_id"]
             isOneToOne: false
             referencedRelation: "community_places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meetup_memory_cards: {
+        Row: {
+          caption: string
+          created_at: string
+          id: string
+          is_public: boolean
+          meetup_id: string
+          photo_data_url: string
+          profile_id: string
+          thumb_data_url: string
+          updated_at: string
+        }
+        Insert: {
+          caption?: string
+          created_at?: string
+          id?: string
+          is_public?: boolean
+          meetup_id: string
+          photo_data_url: string
+          profile_id: string
+          thumb_data_url: string
+          updated_at?: string
+        }
+        Update: {
+          caption?: string
+          created_at?: string
+          id?: string
+          is_public?: boolean
+          meetup_id?: string
+          photo_data_url?: string
+          profile_id?: string
+          thumb_data_url?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meetup_memory_cards_meetup_id_fkey"
+            columns: ["meetup_id"]
+            isOneToOne: false
+            referencedRelation: "meetups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meetup_memory_cards_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2691,6 +2791,32 @@ export type Database = {
           },
         ]
       }
+      profile_countries: {
+        Row: {
+          added_at: string
+          country_code: string
+          profile_id: string
+        }
+        Insert: {
+          added_at?: string
+          country_code: string
+          profile_id: string
+        }
+        Update: {
+          added_at?: string
+          country_code?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_countries_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profile_onboarding_state: {
         Row: {
           completed_at: string | null
@@ -2788,6 +2914,54 @@ export type Database = {
             columns: ["selected_city_id"]
             isOneToOne: false
             referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_trips: {
+        Row: {
+          city_id: string
+          created_at: string
+          end_date: string
+          id: string
+          note: string | null
+          profile_id: string
+          start_date: string
+          updated_at: string
+        }
+        Insert: {
+          city_id: string
+          created_at?: string
+          end_date: string
+          id?: string
+          note?: string | null
+          profile_id: string
+          start_date: string
+          updated_at?: string
+        }
+        Update: {
+          city_id?: string
+          created_at?: string
+          end_date?: string
+          id?: string
+          note?: string | null
+          profile_id?: string
+          start_date?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_trips_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_trips_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -3199,6 +3373,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _collection_payload: {
+        Args: { _include_private: boolean; _profile: string }
+        Returns: Json
+      }
       _detail_distance_m: {
         Args: { _lat1: number; _lat2: number; _lon1: number; _lon2: number }
         Returns: number
@@ -3250,7 +3428,15 @@ export type Database = {
           source_meetup_id: string
         }[]
       }
+      _meetup_people: {
+        Args: { _meetup_id: string }
+        Returns: {
+          is_host: boolean
+          profile_id: string
+        }[]
+      }
       _meetup_place_integrity: { Args: { _meetup_id: string }; Returns: Json }
+      _meetups_together: { Args: { _a: string; _b: string }; Returns: number }
       _notify_place_report: {
         Args: {
           _place_name: string
@@ -3277,6 +3463,7 @@ export type Database = {
         Returns: Json
       }
       _place_unaccent: { Args: { _t: string }; Returns: string }
+      _sticker_level: { Args: { _visits: number }; Returns: number }
       _suggestion_norm: { Args: { _t: string }; Returns: string }
       _valid_report_reason: {
         Args: { _code: string; _kind: string }
@@ -3493,6 +3680,11 @@ export type Database = {
         Args: { _message_id: string }
         Returns: Json
       }
+      delete_meetup_memory_card: {
+        Args: { _meetup_id: string }
+        Returns: boolean
+      }
+      delete_my_trip: { Args: { _trip_id: string }; Returns: undefined }
       discovery_eligible_profile_ids: {
         Args: { _include_related?: boolean; _me: string }
         Returns: string[]
@@ -3639,6 +3831,10 @@ export type Database = {
           profile_id: string
         }[]
       }
+      get_meetup_kudos_candidates: {
+        Args: { _meetup_id: string }
+        Returns: Json
+      }
       get_meetup_lifecycle: { Args: { _meetup_id: string }; Returns: Json }
       get_meetup_message_reactions: {
         Args: { _chat_id: string; _message_ids: string[] }
@@ -3647,6 +3843,7 @@ export type Database = {
       get_meetup_place_context: { Args: { _meetup_id: string }; Returns: Json }
       get_member_map_data: { Args: { _city_id: string }; Returns: Json }
       get_member_report_queue: { Args: { _status?: string }; Returns: Json }
+      get_memory_card: { Args: { _card_id: string }; Returns: Json }
       get_my_blocked_profiles: {
         Args: never
         Returns: {
@@ -3657,6 +3854,7 @@ export type Database = {
           profile_id: string
         }[]
       }
+      get_my_collection: { Args: never; Returns: Json }
       get_my_community_impact: { Args: never; Returns: Json }
       get_my_dm_inbox: { Args: never; Returns: Json }
       get_my_impact_history: {
@@ -3670,6 +3868,7 @@ export type Database = {
       }
       get_my_location_context: { Args: never; Returns: Json }
       get_my_meetup_summary: { Args: { _meetup_id: string }; Returns: Json }
+      get_my_memory_card: { Args: { _meetup_id: string }; Returns: Json }
       get_my_onboarding_state: {
         Args: never
         Returns: {
@@ -3698,6 +3897,7 @@ export type Database = {
         Returns: Json
       }
       get_my_place_reports: { Args: never; Returns: Json }
+      get_my_place_sticker: { Args: { _place_id: string }; Returns: Json }
       get_my_place_suggestions: { Args: never; Returns: Json }
       get_my_plans: {
         Args: { _past_cursor?: string; _past_limit?: number }
@@ -3779,13 +3979,44 @@ export type Database = {
         Args: { _target_profile_id: string }
         Returns: Json
       }
+      get_profile_countries: { Args: { _profile_id: string }; Returns: Json }
+      get_profile_kudos: { Args: { _profile_id: string }; Returns: Json }
+      get_public_collection: { Args: { _profile_id: string }; Returns: Json }
       get_public_community_impact: {
         Args: { _profile_id: string }
         Returns: Json
       }
       get_today_place_curation: { Args: { _city_id: string }; Returns: Json }
+      get_trip_overlaps: {
+        Args: {
+          _cursor?: string
+          _dietary?: string[]
+          _hosts_only?: boolean
+          _limit?: number
+          _shared_only?: boolean
+          _trip_id: string
+          _visiting_only?: boolean
+        }
+        Returns: Json
+      }
       get_veggie_profile_availability: {
         Args: { _target_profile_id: string }
+        Returns: Json
+      }
+      get_veggies_here: {
+        Args: {
+          _city_id: string
+          _cursor?: string
+          _dietary?: string[]
+          _hosts_only?: boolean
+          _limit?: number
+          _shared_only?: boolean
+          _visiting_only?: boolean
+        }
+        Returns: Json
+      }
+      give_meetup_kudos: {
+        Args: { _meetup_id: string; _to_profile_id: string; _up?: boolean }
         Returns: Json
       }
       has_map_access: { Args: never; Returns: boolean }
@@ -3809,6 +4040,11 @@ export type Database = {
       is_meetup_member: { Args: { _meetup_id: string }; Returns: boolean }
       is_owner: { Args: never; Returns: boolean }
       is_pair_blocked: { Args: { _other_profile_id: string }; Returns: boolean }
+      is_public_community_place: {
+        Args: { _place_id: string }
+        Returns: boolean
+      }
+      is_public_place_photo_path: { Args: { _name: string }; Returns: boolean }
       is_safe_avatar_url: { Args: { _url: string }; Returns: boolean }
       is_valid_timezone: { Args: { _tz: string }; Returns: boolean }
       issue_meetup_qr_token: {
@@ -3828,6 +4064,7 @@ export type Database = {
         Args: { _interest_id: string }
         Returns: Database["public"]["Enums"]["meetup_category"]
       }
+      list_my_trips: { Args: never; Returns: Json }
       log_analytics_event: {
         Args: { _event_name: string; _properties?: Json }
         Returns: undefined
@@ -4123,6 +4360,7 @@ export type Database = {
         Args: { _report_id: string; _status: string }
         Returns: Json
       }
+      set_my_countries: { Args: { _codes: string[] }; Returns: Json }
       set_selected_city: { Args: { _city_id: string }; Returns: Json }
       set_today_place_state: {
         Args: { _place_id: string; _state: string }
@@ -4282,6 +4520,10 @@ export type Database = {
         }
         Returns: Json
       }
+      update_memory_card_caption: {
+        Args: { _caption: string; _is_public?: boolean; _meetup_id: string }
+        Returns: boolean
+      }
       update_my_profile: {
         Args: {
           _avatar_url?: string
@@ -4308,6 +4550,49 @@ export type Database = {
           _pronouns?: string
         }
         Returns: undefined
+      }
+      upsert_meetup_memory_card: {
+        Args: {
+          _caption?: string
+          _meetup_id: string
+          _photo: string
+          _thumb: string
+        }
+        Returns: string
+      }
+      upsert_my_trip: {
+        Args: {
+          _city_id: string
+          _end_date: string
+          _note?: string
+          _start_date: string
+          _trip_id?: string
+        }
+        Returns: string
+      }
+      veggies_in_city_page: {
+        Args: {
+          _city_id: string
+          _cursor: string
+          _dietary: string[]
+          _from: string
+          _hosts_only: boolean
+          _limit: number
+          _me: string
+          _shared_only: boolean
+          _to: string
+          _visiting_only: boolean
+        }
+        Returns: Json
+      }
+      veggies_present_in_city: {
+        Args: { _city_id: string; _from: string; _me: string; _to: string }
+        Returns: {
+          presence: string
+          profile_id: string
+          visit_end: string
+          visit_start: string
+        }[]
       }
       verify_and_publish_place_candidate: {
         Args: { _candidate_id: string }
