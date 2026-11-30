@@ -1,7 +1,7 @@
 import { safeBack } from "@/lib/navigation";
 import { logAnalyticsEvent } from "@/lib/analytics";
 import { BackButton } from "@/components/app";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ProfileSafetyMenu } from "@/components/safety/ProfileSafetyMenu";
@@ -51,6 +51,8 @@ import { useProfileCountries } from "@/hooks/useProfileCountries";
 import { CountriesPill } from "@/components/profile/CountriesPill";
 import { KudosPill } from "@/components/profile/KudosPill";
 import { MutualsCard } from "@/components/profile/MutualsCard";
+import { SocialLinks } from "@/components/profile/SocialLinks";
+import { recordProfileView } from "@/lib/profileViews";
 import { profileLevel } from "@/lib/collection";
 import { PlaceCoverProvider, PlaceSticker } from "@/components/collection/PlaceSticker";
 import { MeetupInvitationSheet } from "@/components/invitations/MeetupInvitationSheet";
@@ -84,6 +86,14 @@ export default function VeggieProfile() {
   });
 
   const [busy, setBusy] = useState(false);
+
+  // "n Veggies viewed your profile": one ping per visit, ignored server-side
+  // for self views, blocks and repeats within an hour.
+  const viewedId = bundleQuery.data?.profile.id ?? null;
+  useEffect(() => {
+    if (!viewedId || !me || isSelf) return;
+    void recordProfileView(viewedId);
+  }, [viewedId, me, isSelf]);
   const [photoOpen, setPhotoOpen] = useState<string | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
 
@@ -185,6 +195,7 @@ export default function VeggieProfile() {
               </p>
             )}
             <VeggieCountries profileId={bundle.profile.id} firstName={bundle.profile.firstName} />
+            <SocialLinks instagram={bundle.profile.instagramHandle} tiktok={bundle.profile.tiktokHandle} className="mt-3" />
             <div className="mt-3 flex items-center gap-2 flex-wrap justify-center">
               <DietaryBadge dietary={bundle.profile.dietary} />
               <KudosPill profileId={bundle.profile.id} />

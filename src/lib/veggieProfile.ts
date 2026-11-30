@@ -5,6 +5,7 @@ import {
   fetchPublishedCommunityPlaces,
 } from "@/lib/backend";
 import { todayISO } from "@/lib/todayDate";
+import { fetchSocialHandles } from "@/lib/socials";
 import type { CommunityPlace, Meetup } from "@/types";
 
 export type Dietary = "vegan" | "vegetarian" | "plant_based" | "curious";
@@ -23,6 +24,8 @@ export interface VeggieProfile {
   attendedCount: number;
   memberSince: string | null;
   dietary: Dietary;
+  instagramHandle: string | null;
+  tiktokHandle: string | null;
 }
 
 export interface VeggieProfileBundle {
@@ -114,7 +117,7 @@ export async function fetchVeggieProfileBundle(
   const displayName: string = prof.display_name ?? "Veggie";
   const firstName = displayName.split(/\s+/)[0] ?? displayName;
 
-  const [hosted, attending, checkinsRes, connSummaryRes] = await Promise.all([
+  const [hosted, attending, checkinsRes, connSummaryRes, socials] = await Promise.all([
     fetchHostedMeetups(targetProfileId, todayISO()),
     fetchAttendingMeetups(targetProfileId, todayISO()),
     supabase
@@ -129,6 +132,8 @@ export async function fetchVeggieProfileBundle(
     (supabase.rpc as any)("get_profile_connection_summary", {
       _target_profile_id: targetProfileId,
     }),
+    // Optional socials; an older backend without the columns just yields nulls.
+    fetchSocialHandles(targetProfileId).catch(() => ({ instagram_handle: null, tiktok_handle: null })),
   ]);
   const connSummary = (connSummaryRes?.data ?? null) as {
     verified_connections?: number;
@@ -217,6 +222,8 @@ export async function fetchVeggieProfileBundle(
       attendedCount: joinedTotal ?? 0,
       memberSince: (prof as any).created_at ?? null,
       dietary: resolveDietary((prof as any).dietary_identity, interests),
+      instagramHandle: socials.instagram_handle,
+      tiktokHandle: socials.tiktok_handle,
     },
     upcoming,
     favoritePlaces,

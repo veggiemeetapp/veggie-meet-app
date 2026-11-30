@@ -19,6 +19,7 @@ import { CitySelector } from "@/components/location/CitySelector";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { updateMyProfile } from "@/lib/profile";
+import { cleanSocialHandle, fetchSocialHandles, setMySocialHandles } from "@/lib/socials";
 import { uploadAvatar } from "@/lib/imageUpload";
 import { fetchInterestCatalogue } from "@/lib/onboarding";
 import {
@@ -53,6 +54,9 @@ export default function EditProfile() {
   // an uploaded photo returns here, never to an initial or blank image.
   const [chosenToken, setChosenToken] = useState<string | null>(null);
 
+  // Optional socials (NomadTable parity). Loaded once, saved with the form.
+  const [instagram, setInstagram] = useState("");
+  const [tiktok, setTiktok] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -70,6 +74,20 @@ export default function EditProfile() {
     queryFn: fetchInterestCatalogue,
     staleTime: 60 * 60 * 1000,
   });
+
+  const socialsQuery = useQuery({
+    queryKey: ["my-socials", profile?.id],
+    enabled: !!profile?.id,
+    queryFn: () => fetchSocialHandles(profile!.id),
+    staleTime: 60_000,
+  });
+  useEffect(() => {
+    if (!socialsQuery.data) return;
+    setInstagram(socialsQuery.data.instagram_handle ?? "");
+    setTiktok(socialsQuery.data.tiktok_handle ?? "");
+  }, [socialsQuery.data]);
+  const instagramValid = instagram.trim() === "" || !!cleanSocialHandle(instagram);
+  const tiktokValid = tiktok.trim() === "" || !!cleanSocialHandle(tiktok);
 
   useEffect(() => {
     if (!profile) return;
@@ -89,7 +107,7 @@ export default function EditProfile() {
   const interestsValid =
     interests.length >= PROFILE_MIN_INTERESTS &&
     interests.length <= PROFILE_MAX_INTERESTS;
-  const canSave = nameValid && cityValid && interestsValid && dirty && !saving && !uploading;
+  const canSave = nameValid && cityValid && interestsValid && instagramValid && tiktokValid && dirty && !saving && !uploading;
 
   // WO-145: a pending build activation must never silently discard edits.
   useUnsavedWork("edit-profile", "profile_editor", dirty || uploading);
@@ -155,6 +173,7 @@ export default function EditProfile() {
         clearAvatar: !avatarUrl,
         interests,
       });
+      await setMySocialHandles(cleanSocialHandle(instagram), cleanSocialHandle(tiktok));
       await refreshProfile();
       toast.success("Profile updated");
       navigate("/you", { replace: true });
@@ -257,6 +276,42 @@ export default function EditProfile() {
             <p className="mt-1.5 text-xs text-charcoal-muted text-right">
               {bio.length}/160
             </p>
+          </Field>
+
+          <Field
+            label="Instagram"
+            hint="Optional. Shown on your profile so Veggies can recognise you."
+            error={!instagramValid ? "Use letters, numbers, dots or underscores." : undefined}
+          >
+            <input
+              aria-label="Instagram"
+              value={instagram}
+              onChange={(e) => {
+                setInstagram(e.target.value);
+                setDirty(true);
+              }}
+              maxLength={80}
+              autoCapitalize="none"
+              autoCorrect="off"
+              placeholder="@yourname"
+              className="w-full h-12 rounded-control border border-border bg-card px-4 text-base text-charcoal placeholder:text-charcoal-muted focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+          </Field>
+
+          <Field label="TikTok" hint="Optional." error={!tiktokValid ? "Use letters, numbers, dots or underscores." : undefined}>
+            <input
+              aria-label="TikTok"
+              value={tiktok}
+              onChange={(e) => {
+                setTiktok(e.target.value);
+                setDirty(true);
+              }}
+              maxLength={80}
+              autoCapitalize="none"
+              autoCorrect="off"
+              placeholder="@yourname"
+              className="w-full h-12 rounded-control border border-border bg-card px-4 text-base text-charcoal placeholder:text-charcoal-muted focus:outline-none focus:ring-2 focus:ring-ring"
+            />
           </Field>
 
           <Field

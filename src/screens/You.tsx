@@ -30,6 +30,8 @@ import { TestModeToggle } from "@/components/app/TestMode";
 import { CountriesPill } from "@/components/profile/CountriesPill";
 import { KudosPill } from "@/components/profile/KudosPill";
 import { useProfileCountries } from "@/hooks/useProfileCountries";
+import { fetchMyProfileViews } from "@/lib/profileViews";
+import { Eye } from "lucide-react";
 import {
   AppHeader,
   Card,
@@ -86,6 +88,12 @@ export default function You() {
   // Collection (level, stickers, cards, badges) shown inline on the profile.
   const collectionQuery = useMyCollection(!!profile?.id);
   const countriesQuery = useProfileCountries(profile?.id, true);
+  const viewsQuery = useQuery({
+    queryKey: ["my-profile-views", profile?.id],
+    enabled: !!profile?.id,
+    queryFn: fetchMyProfileViews,
+    staleTime: 5 * 60_000,
+  });
 
   // WO-101B: owner-only Community Place operations entry point.
   // Resolved from the same server-side owner allowlist used by RequireOwner.
@@ -246,6 +254,12 @@ export default function You() {
             editable
             onClick={() => navigate("/you/countries")}
           />
+          {!!viewsQuery.data?.week && (
+            <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-charcoal-muted" data-testid="profile-views">
+              <Eye className="w-3.5 h-3.5" aria-hidden />
+              {viewsQuery.data.week} {viewsQuery.data.week === 1 ? "Veggie" : "Veggies"} viewed your profile this week
+            </p>
+          )}
         </Card>
 
         {/* Level + Community Impact (combined per Justin, 2026-11-23) */}
