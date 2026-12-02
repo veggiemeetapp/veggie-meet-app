@@ -37,6 +37,12 @@ export interface PresenceFilters {
   hostsOnly?: boolean;
   sharedOnly?: boolean;
   visitingOnly?: boolean;
+  /** We attended a meetup together (group B filters, 2026-12-02). */
+  metOnly?: boolean;
+  /** QR-verified connection. */
+  verifiedOnly?: boolean;
+  /** Same home country as me. */
+  sameCountryOnly?: boolean;
 }
 
 const EMPTY_PAGE: PresencePage = { items: [], next_cursor: null, total: 0 };
@@ -47,6 +53,9 @@ function filterArgs(f: PresenceFilters) {
     _hosts_only: !!f.hostsOnly,
     _shared_only: !!f.sharedOnly,
     _visiting_only: !!f.visitingOnly,
+    _met_only: !!f.metOnly,
+    _verified_only: !!f.verifiedOnly,
+    _same_country_only: !!f.sameCountryOnly,
   };
 }
 

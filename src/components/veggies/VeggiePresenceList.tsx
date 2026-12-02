@@ -33,10 +33,21 @@ interface Props {
   emptyAction?: ReactNode;
 }
 
-type ChipKey = "all" | DietaryFilter | "visiting" | "hosts" | "shared";
+type ChipKey =
+  | "all"
+  | DietaryFilter
+  | "visiting"
+  | "hosts"
+  | "shared"
+  | "met"
+  | "verified"
+  | "same_country";
 
 const CHIPS: Array<{ key: ChipKey; label: string }> = [
   { key: "all", label: "Everyone" },
+  { key: "met", label: "Met before" },
+  { key: "verified", label: "Verified connections" },
+  { key: "same_country", label: "From my country" },
   { key: "vegan", label: "Vegan" },
   { key: "vegetarian", label: "Vegetarian" },
   { key: "plant_based", label: "Plant-based" },
@@ -55,6 +66,9 @@ function filtersFor(active: Set<ChipKey>): PresenceFilters {
     visitingOnly: active.has("visiting"),
     hostsOnly: active.has("hosts"),
     sharedOnly: active.has("shared"),
+    metOnly: active.has("met"),
+    verifiedOnly: active.has("verified"),
+    sameCountryOnly: active.has("same_country"),
   };
 }
 
