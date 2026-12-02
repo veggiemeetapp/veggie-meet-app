@@ -22,6 +22,7 @@ import {
 import { AppHeader, Card, UserAvatar, BackButton } from "@/components/app";
 import { ProfilePeekSheet } from "@/components/profile/ProfilePeekSheet";
 import { PollsPanel } from "@/components/chat/PollsPanel";
+import { LiveLocationPanel } from "@/components/chat/LiveLocationPanel";
 import {
   Dialog,
   DialogContent,
@@ -619,6 +620,11 @@ export default function MeetupChat() {
             </div>
           </Card>
         </div>
+      )}
+
+      {/* Group B: opt-in live location, only inside the meetup's time window. */}
+      {isDb && id && meetup && context.can_read && (
+        <LiveLocationPanel chatId={id} meetupId={meetup.id} enabled />
       )}
 
       {/* Polls (meetup scope = this chat id). Creating one posts a system line
