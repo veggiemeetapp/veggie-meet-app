@@ -24,20 +24,22 @@ import type { InterestOption } from "@/lib/onboarding";
 
 const MIGRATIONS_DIR = path.resolve(__dirname, "../../supabase/migrations");
 
-function taxonomySql(): string {
+/**
+ * The catalogue is cumulative: the last migration that retires rows
+ * ("SET active = false") defines the canonical base, and later additive
+ * migrations (2026-12-10 "Meetup", "Coworking") upsert on top of it.
+ */
+function taxonomySqlFiles(): string[] {
   const files = fs
     .readdirSync(MIGRATIONS_DIR)
     .filter((f) => f.endsWith(".sql"))
-    .sort();
-  const hit = [...files]
-    .reverse()
-    .find((f) =>
-      fs
-        .readFileSync(path.join(MIGRATIONS_DIR, f), "utf8")
-        .includes("INSERT INTO public.interest_catalogue (id, label, group_key"),
-    );
-  if (!hit) throw new Error("canonical taxonomy migration not found");
-  return fs.readFileSync(path.join(MIGRATIONS_DIR, hit), "utf8");
+    .sort()
+    .map((f) => fs.readFileSync(path.join(MIGRATIONS_DIR, f), "utf8"))
+    .filter((sql) => sql.includes("INSERT INTO public.interest_catalogue (id, label, group_key"));
+  const base = files.map((sql, i) => [sql, i] as const).reverse()
+    .find(([sql]) => sql.includes("UPDATE public.interest_catalogue SET active = false"));
+  if (!base) throw new Error("canonical taxonomy migration not found");
+  return files.slice(base[1]);
 }
 
 interface Row {
@@ -47,17 +49,20 @@ interface Row {
 }
 
 function canonicalRows(): Row[] {
-  const sql = taxonomySql();
   const re = /\('([a-z_]+)','([^']+)','([a-z_]+)','([^']+)',(\d+),(\d+)(?:,true)?\)/g;
-  const rows: Row[] = [];
-  for (const m of sql.matchAll(re)) {
-    rows.push({ id: m[1], label: m[2], group: m[4] });
+  const byId = new Map<string, Row>();
+  for (const sql of taxonomySqlFiles()) {
+    for (const m of sql.matchAll(re)) {
+      byId.set(m[1], { id: m[1], label: m[2], group: m[4] });
+    }
   }
+  const rows: Row[] = [...byId.values()];
   return rows;
 }
 
 /**
- * WO-124B — the authoritative 35 approved interests, exactly as signed off.
+ * WO-124B — the authoritative 35 approved interests (WO-124B) plus "Meetup" and
+ * "Coworking" (Justin, 2026-12-10), exactly as signed off.
  * This is the single source of truth for CI: any drift in display text,
  * grouping or membership fails here before it can reach production.
  */
@@ -69,6 +74,8 @@ const AUTHORITATIVE: Array<[string, string]> = [
   ["Food Markets", "Food & Social"],
   ["Food Tours", "Food & Social"],
   ["Picnics", "Food & Social"],
+  ["Meetup", "Food & Social"],
+  ["Coworking", "Food & Social"],
   ["Live Music", "Culture & Entertainment"],
   ["Dancing", "Culture & Entertainment"],
   ["Festivals", "Culture & Entertainment"],
@@ -102,10 +109,10 @@ const AUTHORITATIVE: Array<[string, string]> = [
 describe("canonical taxonomy", () => {
   const rows = canonicalRows();
 
-  it("defines exactly 35 canonical interests with unique ids and labels", () => {
-    expect(rows).toHaveLength(35);
-    expect(new Set(rows.map((r) => r.id)).size).toBe(35);
-    expect(new Set(rows.map((r) => r.label)).size).toBe(35);
+  it("defines exactly 37 canonical interests with unique ids and labels", () => {
+    expect(rows).toHaveLength(37);
+    expect(new Set(rows.map((r) => r.id)).size).toBe(37);
+    expect(new Set(rows.map((r) => r.label)).size).toBe(37);
   });
 
   it("matches the authoritative label set exactly — no extras, no substitutes", () => {
@@ -127,7 +134,7 @@ describe("canonical taxonomy", () => {
       return acc;
     }, {});
     expect(counts).toEqual({
-      "Food & Social": 7,
+      "Food & Social": 9,
       "Culture & Entertainment": 9,
       "Outdoors & Adventure": 7,
       "Sports & Wellness": 6,
@@ -172,7 +179,7 @@ describe("canonical taxonomy", () => {
   });
 
   it("retires Baking by mapping legacy values to Cooking rather than deleting them", () => {
-    const sql = taxonomySql();
+    const sql = taxonomySqlFiles().join("\n");
     expect(sql).toMatch(/interest_legacy_map[\s\S]*'baking','cooking'/);
     expect(sql).not.toMatch(/DELETE FROM public\.interest_catalogue/i);
     expect(sql).not.toMatch(/DELETE FROM public\.interest_legacy_map/i);
