@@ -16,8 +16,7 @@ import {
   Settings as SettingsIcon,
   Share2,
   Sparkles,
-  Users,
-} from "lucide-react";
+  Users, Flag, } from "lucide-react";
 import { useMyCollection } from "@/hooks/useCollection";
 import { profileLevel, type Collection as CollectionData } from "@/lib/collection";
 import { LevelRing } from "@/components/collection/LevelRing";
@@ -398,6 +397,32 @@ export default function You() {
           </Card>
         )}
 
+        {/* Challenges (2026-12-10): owner-only authoring and photo reports. */}
+        {ownerQuery.data === true && (
+          <Card
+            interactive
+            padding="md"
+            tabIndex={0}
+            aria-label="Open Challenge operations"
+            onClick={() => navigate("/owner/challenges")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                navigate("/owner/challenges");
+              }
+            }}
+            className="flex items-center gap-3"
+          >
+            <div className="w-10 h-10 rounded-card bg-soft-green text-primary flex items-center justify-center">
+              <Flag className="w-5 h-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-semibold text-charcoal">Challenge operations</div>
+              <div className="text-xs text-charcoal-muted">Create trails and review reported photos</div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-charcoal-muted shrink-0" />
+          </Card>
+        )}
 
         {/* Interests */}
         <section>

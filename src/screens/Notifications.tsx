@@ -6,6 +6,7 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   CalendarClock,
+  Flag,
   CalendarOff,
   CheckCheck,
   Handshake,
@@ -112,6 +113,8 @@ const iconFor: Record<NotificationType, JSX.Element> = {
   community_place_report_resolved: <ShieldCheck className="w-4 h-4" />,
   community_place_report_dismissed: <ShieldCheck className="w-4 h-4" />,
   community_place_report_duplicate: <ShieldCheck className="w-4 h-4" />,
+  challenge_together: <Flag className="w-4 h-4" />,
+  challenge_completed: <Flag className="w-4 h-4" />,
 
 };
 

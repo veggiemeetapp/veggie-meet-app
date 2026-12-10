@@ -2,12 +2,13 @@ import { useEffect, useMemo } from "react";
 import { logAnalyticsEvent } from "@/lib/analytics";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Calendar, MapPin, Search as SearchIcon, Sprout, Users, Utensils } from "lucide-react";
+import { ArrowRight, Calendar, Flag, MapPin, Search as SearchIcon, Sprout, Users, Utensils } from "lucide-react";
 import { AppHeader, Card, NotificationsBell, ProgressiveImage, ThemeToggle, UserAvatar } from "@/components/app";
 import { MapEntryLink } from "@/components/app/MapEntryLink";
 import { CitySelector, NoCityState } from "@/components/location/CitySelector";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocationContext } from "@/hooks/useLocation";
+import { useChallengeList } from "@/hooks/useChallenges";
 import {
   fetchCommunityPlacesByCity,
   fetchNearbyVeggiesByCity,
@@ -75,6 +76,8 @@ export default function Community() {
     queryFn: () => fetchNearbyVeggiesByCity(cityId!, profile!.id),
     staleTime: 60_000,
   });
+
+  const challengesQuery = useChallengeList(cityId);
 
   const name = firstName(profile?.display_name);
   const hello = greeting(new Date().getHours());
@@ -154,6 +157,30 @@ export default function Community() {
               ))}
             </div>
           </section>
+
+          {/* Challenges (2026-12-10): one quiet entry card, no popup. */}
+          {(challengesQuery.data?.active.length ?? 0) > 0 && (
+            <section aria-label="Challenges" className="page-x pt-4">
+              <Link to="/challenges" className="block" data-testid="community-challenges">
+                <Card padding="md" className="flex items-center gap-3 bg-soft-green/60 border-primary/20">
+                  <div className="w-10 h-10 rounded-full bg-card text-primary flex items-center justify-center shrink-0">
+                    <Flag className="w-5 h-5" aria-hidden />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-semibold text-charcoal">
+                      {challengesQuery.data!.active.length === 1 ? "1 Challenge" : `${challengesQuery.data!.active.length} Challenges`} in {cityLabel}
+                    </div>
+                    <div className="text-xs text-charcoal-muted truncate">
+                      {challengesQuery.data!.spot_of_week
+                        ? `Spot of the week: ${challengesQuery.data!.spot_of_week.name} (x2 points)`
+                        : "Explore places, check in with a photo, earn badges"}
+                    </div>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-charcoal-muted shrink-0" aria-hidden />
+                </Card>
+              </Link>
+            </section>
+          )}
 
           {/* WO-147: headings are intentionally city-agnostic ("nearby") because
               the selected city is already shown at the top of the page. The lists

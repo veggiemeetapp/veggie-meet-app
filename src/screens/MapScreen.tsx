@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useChallengeList } from "@/hooks/useChallenges";
 import { Link } from "react-router-dom";
 import { Leaf, List, MapPin, Users, WifiOff } from "lucide-react";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -57,7 +58,7 @@ import {
  *    presence or GPS permission are read for members.
  */
 
-type Filter = "all" | "meetups" | "places";
+type Filter = "all" | "meetups" | "places" | "challenges";
 
 type Selection =
   | { kind: "meetup"; item: MemberMapMeetup }
@@ -137,6 +138,15 @@ export default function MapScreen() {
     staleTime: 60_000,
   });
 
+  // Challenges (2026-12-10): the "Challenges" layer shows only places that
+  // belong to an active trail in this city, flagged 🏁.
+  const challengesQ = useChallengeList(cityId);
+  const challengePlaceIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const c of challengesQ.data?.active ?? []) for (const id of c.place_ids ?? []) ids.add(id);
+    return ids;
+  }, [challengesQ.data]);
+
   const veggiesQ = useQuery({
     queryKey: ["member-map-veggies", cityId, profile?.id ?? null],
     queryFn: () => fetchNearbyVeggiesByCity(cityId as string, profile?.id as string, 24),
@@ -157,6 +167,7 @@ export default function MapScreen() {
     const next: Record<string, Selection> = {};
     meetups.forEach((m) => (next[`meetup:${m.id}`] = { kind: "meetup", item: m }));
     places.forEach((p) => (next[`place:${p.id}`] = { kind: "place", item: p }));
+    places.forEach((p) => (next[`cplace:${p.id}`] = { kind: "place", item: p }));
     lookupRef.current = next;
   }, [meetups, places]);
 
@@ -223,6 +234,30 @@ export default function MapScreen() {
         })),
       ),
     [places, featuredIds],
+  );
+  const challengePlaceData = useMemo(
+    () =>
+      featureCollection(
+        places
+          .filter((p) => challengePlaceIds.has(p.id))
+          .map((p, i) => ({
+            type: "Feature" as const,
+            id: i + 1,
+            properties: {
+              kind: "place",
+              key: `cplace:${p.id}`,
+              glyph: "🏁",
+              group: placeStickerGroup(p.category),
+              label: p.name,
+              featured: true,
+            },
+            geometry: {
+              type: "Point" as const,
+              coordinates: [p.longitude, p.latitude] as [number, number],
+            },
+          })),
+      ),
+    [places, challengePlaceIds],
   );
 
   const select = useCallback((key: string) => {
@@ -428,10 +463,10 @@ export default function MapScreen() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || mapState !== "ready") return;
-    map.getSource("vm-meetups")?.setData(filter === "places" ? featureCollection([]) : meetupData);
-    map.getSource("vm-places")?.setData(filter === "meetups" ? featureCollection([]) : placeData);
+    map.getSource("vm-meetups")?.setData(filter === "places" || filter === "challenges" ? featureCollection([]) : meetupData);
+    map.getSource("vm-places")?.setData(filter === "meetups" ? featureCollection([]) : filter === "challenges" ? challengePlaceData : placeData);
     updateMarkers();
-  }, [filter, meetupData, placeData, mapState, updateMarkers]);
+  }, [filter, meetupData, placeData, challengePlaceData, mapState, updateMarkers]);
 
   useEffect(() => {
     if (!selection) selectionIdRef.current = null;
@@ -439,8 +474,8 @@ export default function MapScreen() {
   }, [selection, updateMarkers]);
 
   const veggies = veggiesQ.data ?? [];
-  const visibleMeetups = filter === "places" ? 0 : meetups.length;
-  const visiblePlaces = filter === "meetups" ? 0 : places.length;
+  const visibleMeetups = filter === "places" || filter === "challenges" ? 0 : meetups.length;
+  const visiblePlaces = filter === "meetups" ? 0 : filter === "challenges" ? challengePlaceIds.size : places.length;
   const cityEmpty = mapState === "ready" && !dataQ.isPending && visibleMeetups === 0 && visiblePlaces === 0;
 
   return (
@@ -522,7 +557,7 @@ export default function MapScreen() {
           role="group"
           aria-label="Map layers"
         >
-          {(["all", "meetups", "places"] as Filter[]).map((f) => (
+          {(["all", "meetups", "places", ...(challengePlaceIds.size > 0 ? ["challenges" as const] : [])] as Filter[]).map((f) => (
             <Button
               key={f}
               type="button"
@@ -532,7 +567,7 @@ export default function MapScreen() {
               aria-pressed={filter === f}
               className={`min-h-10 shrink-0 rounded-full px-3.5 shadow-sm ${filter === f ? "" : "bg-card/95"}`}
             >
-              {f === "all" ? "All" : f === "meetups" ? "Meetups" : "Community Places"}
+              {f === "all" ? "All" : f === "meetups" ? "Meetups" : f === "places" ? "Community Places" : "🏁 Challenges"}
             </Button>
           ))}
         </div>

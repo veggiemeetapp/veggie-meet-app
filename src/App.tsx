@@ -62,6 +62,11 @@ const CityChat = lazy(() => import("./screens/CityChat"));
 const MyTrips = lazy(() => import("./screens/MyTrips"));
 const TripOverlaps = lazy(() => import("./screens/TripOverlaps"));
 const Collection = lazy(() => import("./screens/Collection"));
+const Challenges = lazy(() => import("./screens/Challenges"));
+const ChallengeDetail = lazy(() => import("./screens/ChallengeDetail"));
+const ChallengeFeed = lazy(() => import("./screens/ChallengeFeed"));
+const ChallengeLeaderboard = lazy(() => import("./screens/ChallengeLeaderboard"));
+const OwnerChallenges = lazy(() => import("./screens/OwnerChallenges"));
 const CountriesGlobe = lazy(() => import("./screens/CountriesGlobe"));
 const Settings = lazy(() => import("./screens/Settings"));
 const OwnerPlaceOperations = lazy(() => import("./screens/OwnerPlaceOperations"));
@@ -281,6 +286,12 @@ const App = () => (
                 <Route path="/safety" element={gated(<SafetyCenter />)} />
                 <Route path="/settings" element={gated(<Settings />)} />
                 <Route path="/settings/feedback" element={gated(<BetaFeedback />)} />
+                {/* Challenges (2026-12-10): city trails with GPS + photo check-ins. */}
+                <Route path="/challenges" element={gated(<Challenges />)} />
+                <Route path="/challenges/leaderboard" element={gated(<ChallengeLeaderboard />)} />
+                <Route path="/challenges/:id" element={gated(<ChallengeDetail />)} />
+                <Route path="/challenges/:id/photos" element={gated(<ChallengeFeed />)} />
+                <Route path="/owner/challenges" element={ownerGated(<OwnerChallenges />)} />
                 <Route path="/owner/places" element={ownerGated(<OwnerPlaceOperations />)} />
                 {/* WO-106: direct entry to the Today curation tab. */}
                 <Route

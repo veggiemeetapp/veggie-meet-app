@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useChallengeBadges } from "@/hooks/useChallenges";
+import { shortDate as formatChallengeDate } from "@/lib/challenges";
 import { Camera, Sparkles, Sticker } from "lucide-react";
 import { Card, EmptyState } from "@/components/app";
 import { SegmentedTabs } from "@/components/app/SegmentedTabs";
@@ -49,6 +51,7 @@ export function CollectionPanel({
   const [openBadge, setOpenBadge] = useState<BadgeProgress | null>(null);
 
   const badges = useMemo(() => evaluateBadges(data.stickers, data.stats), [data]);
+  const challengeBadges = useChallengeBadges(data.profile_id);
   const earnedCount = badges.filter((b) => b.earned).length;
   // Badges earned since the member last looked (own view only, per device).
   const [newBadges, setNewBadges] = useState<Set<string>>(() => new Set());
@@ -92,6 +95,30 @@ export function CollectionPanel({
                   <BadgeTile key={b.key} badge={b} isNew={newBadges.has(b.key)} onClick={() => setOpenBadge(b)} />
                 ))}
               </Stagger>
+              {/* Challenge badges (2026-12-10): one per finished Challenge. */}
+              {(challengeBadges.data?.length ?? 0) > 0 && (
+                <div className="pt-2 space-y-2" data-testid="challenge-badges">
+                  <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-charcoal-muted">Challenge badges</h3>
+                  {challengeBadges.data!.map((b) => (
+                    <Link
+                      key={b.challenge_id}
+                      to={`/challenges/${b.challenge_id}`}
+                      className="flex items-center gap-3 rounded-card border border-primary/30 bg-soft-green p-3"
+                    >
+                      <span className="w-10 h-10 rounded-full bg-card flex items-center justify-center text-xl" aria-hidden>{b.emoji}</span>
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-sm font-semibold text-charcoal truncate">{b.title}</span>
+                        <span className="block text-[11px] text-charcoal-muted">{b.city_name ? `${b.city_name} · ` : ""}finished {formatChallengeDate(b.completed_at)}</span>
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+              {isSelf && (challengeBadges.data?.length ?? 0) === 0 && (
+                <p className="px-1 text-xs text-charcoal-muted">
+                  Finish a <Link to="/challenges" className="text-primary font-semibold">Challenge</Link> to add its badge here.
+                </p>
+              )}
             </div>
           )}
         </div>

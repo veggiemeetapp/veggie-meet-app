@@ -17,7 +17,9 @@ export type NotificationType =
   | "community_place_report_under_review"
   | "community_place_report_resolved"
   | "community_place_report_dismissed"
-  | "community_place_report_duplicate";
+  | "community_place_report_duplicate"
+  | "challenge_together"
+  | "challenge_completed";
 
 export const PLACE_SUGGESTION_TYPES: NotificationType[] = [
   "place_suggestion_under_review",
@@ -186,6 +188,9 @@ export function notificationDestination(n: NotificationItem): string | null {
       return n.destination_id ? `/meetup/${n.destination_id}` : "/";
     case "meetup_location_needs_attention":
       return n.destination_id ? `/meetup/${n.destination_id}/manage` : "/";
+    case "challenge_together":
+    case "challenge_completed":
+      return n.destination_id ? `/challenges/${n.destination_id}` : "/challenges";
     case "place_suggestion_under_review":
     case "place_suggestion_approved":
     case "place_suggestion_duplicate":
