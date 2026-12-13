@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useChallengeList } from "@/hooks/useChallenges";
+import { ChallengeSpotlight } from "@/components/challenges/ChallengeSpotlight";
 import { Link } from "react-router-dom";
 import { Leaf, List, MapPin, Users, WifiOff } from "lucide-react";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -525,14 +526,6 @@ export default function MapScreen() {
           </div>
         )}
 
-        {cityEmpty && (
-          <div className="pointer-events-none absolute inset-x-4 bottom-20 rounded-card border border-border bg-card/95 p-4 text-center shadow-md sm:inset-x-auto sm:left-1/2 sm:w-96 sm:-translate-x-1/2">
-            <p className="text-sm text-charcoal">
-              Nothing on the map in {cityName} yet. Community Places and Meetups appear here as they
-              are published.
-            </p>
-          </div>
-        )}
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5">
@@ -573,23 +566,38 @@ export default function MapScreen() {
         </div>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-3 bottom-[max(1.75rem,env(safe-area-inset-bottom))] z-10 flex items-end justify-between gap-2 sm:inset-x-5">
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          className="pointer-events-auto rounded-full border-border bg-card/95 shadow-md"
-        >
-          <Link to="/community">
-            <List aria-hidden /> View as list
-          </Link>
-        </Button>
-        {offline && (
-          <p className="pointer-events-auto max-w-64 rounded-card border border-warning-border bg-warning-soft p-3 text-xs text-warning-foreground shadow-md">
-            <WifiOff className="mr-1 inline h-4 w-4" aria-hidden /> You're offline. The Community list
-            may still contain recently loaded content.
-          </p>
+      <div className="pointer-events-none absolute inset-x-3 bottom-[max(1.75rem,env(safe-area-inset-bottom))] z-10 flex flex-col gap-3 sm:inset-x-5">
+        {cityEmpty && (
+          <div className="rounded-card border border-border bg-card/95 p-4 text-center shadow-md sm:mx-auto sm:w-96">
+            <p className="text-sm text-charcoal">
+              Nothing on the map in {cityName} yet. Community Places and Meetups appear here as they
+              are published.
+            </p>
+          </div>
         )}
+        {/* Challenges (2026-12-10): one animated popup for a Challenge the
+            member has not joined yet; tap opens it, close remembers per device. */}
+        {mapState === "ready" && (
+          <ChallengeSpotlight profileId={profile?.id} active={challengesQ.data?.active} className="sm:mx-auto sm:w-96" />
+        )}
+        <div className="flex items-end justify-between gap-2">
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="pointer-events-auto rounded-full border-border bg-card/95 shadow-md"
+          >
+            <Link to="/community">
+              <List aria-hidden /> View as list
+            </Link>
+          </Button>
+          {offline && (
+            <p className="pointer-events-auto max-w-64 rounded-card border border-warning-border bg-warning-soft p-3 text-xs text-warning-foreground shadow-md">
+              <WifiOff className="mr-1 inline h-4 w-4" aria-hidden /> You're offline. The Community list
+              may still contain recently loaded content.
+            </p>
+          )}
+        </div>
       </div>
 
       <p className="sr-only" aria-live="polite">

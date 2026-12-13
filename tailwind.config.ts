@@ -118,6 +118,16 @@ export default {
         "rise-in": { from: { opacity: "0", transform: "translateY(10px) scale(0.98)" }, to: { opacity: "1", transform: "translateY(0) scale(1)" } },
         "ring-ping": { "0%": { transform: "scale(1)", opacity: "0.55" }, "100%": { transform: "scale(2.2)", opacity: "0" } },
         wiggle: { "0%, 100%": { transform: "rotate(0deg)" }, "25%": { transform: "rotate(-6deg)" }, "75%": { transform: "rotate(6deg)" } },
+        // 2026-12-10 Explore Challenge spotlight: a gentle hover, a pulsing halo
+        // behind the emoji and an occasional nudge of the emoji itself.
+        float: { "0%, 100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-4px)" } },
+        halo: { "0%": { transform: "scale(1)", opacity: "0.55" }, "100%": { transform: "scale(1.9)", opacity: "0" } },
+        "wiggle-slow": {
+          "0%, 80%, 100%": { transform: "rotate(0deg)" },
+          "85%": { transform: "rotate(-10deg)" },
+          "90%": { transform: "rotate(10deg)" },
+          "95%": { transform: "rotate(-6deg)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -132,6 +142,9 @@ export default {
         "rise-in": "rise-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both",
         "ring-ping": "ring-ping 0.8s ease-out both",
         wiggle: "wiggle 0.5s ease-in-out",
+        float: "float 3s ease-in-out infinite",
+        halo: "halo 1.8s ease-out infinite",
+        "wiggle-slow": "wiggle-slow 4s ease-in-out infinite",
       },
     },
   },
