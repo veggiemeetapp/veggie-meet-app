@@ -1,15 +1,13 @@
 import { safeBack } from "@/lib/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
 import { AppHeader, BackButton } from "@/components/app";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useLocationContext } from "@/hooks/useLocation";
-import { fetchPublishedCommunityPlaces } from "@/lib/backend";
+import { useActiveCities, useLocationContext } from "@/hooks/useLocation";
 import { logAnalyticsEvent } from "@/lib/analytics";
 import {
   checkSuggestionDuplicate,
@@ -57,7 +55,7 @@ const REASON_COPY: Record<SubmitReason, { title: string; body: string }> = {
   },
   unsupported_city: {
     title: "We’re not in that city yet",
-    body: "VeggieMeet Community Places aren’t open in this city yet.",
+    body: "VeggieMeet isn’t open in this city yet. Choose another city.",
   },
   unauthenticated: {
     title: "Please sign in again",
@@ -70,21 +68,14 @@ export default function SuggestPlace() {
   const location = useLocationContext();
   const selectedCity = location.data?.selected_city ?? null;
 
-  const placesQ = useQuery({
-    queryKey: ["published-places-all"],
-    queryFn: () => fetchPublishedCommunityPlaces(null),
-    staleTime: 300_000,
-  });
-
-  // Only cities that already have a published Community Place are supported —
-  // this mirrors the server-side city check so we never imply otherwise.
-  const supportedCities = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const p of placesQ.data ?? []) {
-      if (p.cityId) map.set(p.cityId, p.cityName ?? "This city");
-    }
-    return [...map.entries()].map(([id, name]) => ({ id, name }));
-  }, [placesQ.data]);
+  // 2026-12-13: any active city qualifies (mirrors the server gate in
+  // submit_community_place_suggestion). Previously only cities that already
+  // had a published place were offered, which locked the form to one city.
+  const citiesQ = useActiveCities();
+  const supportedCities = useMemo(
+    () => (citiesQ.data ?? []).map((c) => ({ id: c.id, name: c.name })),
+    [citiesQ.data],
+  );
 
   const [placeName, setPlaceName] = useState("");
   const [cityId, setCityId] = useState("");
@@ -296,22 +287,8 @@ export default function SuggestPlace() {
             </Field>
 
             <Field id="city" label="City" required error={errors.cityId}>
-              {placesQ.isPending ? (
+              {citiesQ.isPending ? (
                 <div className="h-10 rounded-md bg-muted animate-pulse" />
-              ) : supportedCities.length <= 1 ? (
-                <>
-                  <Input
-                    id="city"
-                    ref={(el) => (refs.current.cityId = el)}
-                    value={supportedCities[0]?.name ?? ""}
-                    readOnly
-                    aria-required="true"
-                    aria-describedby="city-help"
-                  />
-                  <p id="city-help" className="mt-1.5 text-xs text-charcoal-muted">
-                    Community Places are open in {supportedCities[0]?.name ?? "one city"} for now.
-                  </p>
-                </>
               ) : (
                 <select
                   id="city"
