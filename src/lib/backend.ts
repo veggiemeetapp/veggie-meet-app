@@ -466,56 +466,49 @@ export interface NearbyVeggie {
   interests: string[];
   cityName: string | null;
   isActiveHost: boolean;
+  /** lives_here | visiting (trip) | here_now (device position, city only). */
+  presence: "lives_here" | "visiting" | "here_now";
 }
 
 /**
- * People discovery filtered by Selected City using persisted `home_city_id`.
- * Excludes blocked users (either direction), the viewer, and admins.
- * Home City is public-profile context only; Selected City drives what shows.
+ * Veggies nearby for the Community card and the Explore sheet.
+ *
+ * 2026-12-14: same source as the "See all" screen (get_veggies_here), so the
+ * three surfaces agree: members whose Home City is this city, members with a
+ * trip here today, and members who are "Here now" from their device position.
+ * Blocks and Discovery visibility are enforced server-side.
  */
 export async function fetchNearbyVeggiesByCity(
   cityId: string,
-  meProfileId: string,
+  _meProfileId: string,
   limit = 12,
 ): Promise<NearbyVeggie[]> {
-  // Blocks (either direction) — never surface a blocked pair.
-  const { data: blockRows } = await supabase
-    .from("user_blocks")
-    .select("blocker_profile_id, blocked_profile_id")
-    .or(`blocker_profile_id.eq.${meProfileId},blocked_profile_id.eq.${meProfileId}`);
-  const blocked = new Set<string>();
-  (blockRows ?? []).forEach((b) => {
-    blocked.add(b.blocker_profile_id as string);
-    blocked.add(b.blocked_profile_id as string);
+  const { data, error } = await (supabase.rpc as unknown as (
+    n: string,
+    a: Record<string, unknown>,
+  ) => Promise<{ data: { items?: unknown[] } | null; error: unknown }>).call(supabase, "get_veggies_here", {
+    _city_id: cityId,
+    _limit: Math.min(Math.max(limit, 1), 30),
   });
-
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, display_name, avatar_url, interests, is_active_host, home_city_id, cities:home_city_id(name)")
-    .eq("home_city_id", cityId)
-    .eq("discovery_visible", true)
-    .neq("id", meProfileId)
-    .limit(limit + blocked.size + 4);
   if (error || !data) return [];
 
-  return (data as unknown as Array<{
-    id: string;
+  return ((data.items ?? []) as Array<{
+    entity_id: string;
     display_name: string;
     avatar_url: string | null;
     interests: string[] | null;
     is_active_host: boolean | null;
-    cities: { name: string | null } | null;
-  }>)
-    .filter((p) => !blocked.has(p.id))
-    .slice(0, limit)
-    .map((p) => ({
-      id: p.id,
-      displayName: p.display_name,
-      avatarUrl: p.avatar_url,
-      interests: p.interests ?? [],
-      cityName: p.cities?.name ?? null,
-      isActiveHost: !!p.is_active_host,
-    }));
+    city_name: string | null;
+    presence?: string | null;
+  }>).map((p) => ({
+    id: p.entity_id,
+    displayName: p.display_name,
+    avatarUrl: p.avatar_url,
+    interests: p.interests ?? [],
+    cityName: p.city_name ?? null,
+    isActiveHost: !!p.is_active_host,
+    presence: p.presence === "visiting" || p.presence === "here_now" ? p.presence : "lives_here",
+  }));
 }
 
 

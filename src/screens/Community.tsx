@@ -2,13 +2,14 @@ import { useEffect, useMemo } from "react";
 import { logAnalyticsEvent } from "@/lib/analytics";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Calendar, Flag, MapPin, Search as SearchIcon, Sprout, Users, Utensils } from "lucide-react";
+import { ArrowRight, Calendar, Flag, MapPin, Navigation, Plane, Search as SearchIcon, Sprout, Users, Utensils } from "lucide-react";
 import { AppHeader, Card, NotificationsBell, ProgressiveImage, ThemeToggle, UserAvatar } from "@/components/app";
 import { MapEntryLink } from "@/components/app/MapEntryLink";
 import { CitySelector, NoCityState } from "@/components/location/CitySelector";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocationContext } from "@/hooks/useLocation";
 import { useChallengeList } from "@/hooks/useChallenges";
+import { HereNowOptIn } from "@/components/veggies/HereNowOptIn";
 import {
   fetchCommunityPlacesByCity,
   fetchNearbyVeggiesByCity,
@@ -218,6 +219,7 @@ export default function Community() {
             ctaLabel="See all"
             ctaTo="/veggies"
           />
+          <HereNowOptIn />
 
           {veggiesQuery.isPending ? (
             <HScrollSkeleton />
@@ -461,12 +463,22 @@ function VeggieNearbyCard({ veggie }: { veggie: NearbyVeggie }) {
           <div className="mt-2 font-semibold text-charcoal text-sm truncate max-w-full">
             {veggie.displayName}
           </div>
-          {veggie.cityName && (
+          {veggie.presence === "here_now" ? (
+            <div className="text-[11px] text-primary font-medium flex items-center gap-1">
+              <Navigation className="w-3 h-3" aria-hidden />
+              <span className="truncate">Here now</span>
+            </div>
+          ) : veggie.presence === "visiting" ? (
+            <div className="text-[11px] text-primary font-medium flex items-center gap-1">
+              <Plane className="w-3 h-3" aria-hidden />
+              <span className="truncate">Visiting</span>
+            </div>
+          ) : veggie.cityName ? (
             <div className="text-[11px] text-charcoal-muted flex items-center gap-1">
               <MapPin className="w-3 h-3" aria-hidden />
               <span className="truncate">{veggie.cityName}</span>
             </div>
-          )}
+          ) : null}
           <div className="mt-2 flex flex-wrap gap-1 justify-center">
             {veggie.interests.slice(0, 2).map((tag) => (
               <span

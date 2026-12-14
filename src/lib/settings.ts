@@ -29,6 +29,8 @@ export interface NotificationPrefs {
 
 export interface SettingsPrivacy {
   discovery_visible: boolean;
+  /** 2026-12-14: "Here now" presence from the device position (city only). */
+  share_city_automatically?: boolean;
   location_permission_result: string | null;
   notification_permission_result: string | null;
 }
@@ -98,9 +100,10 @@ export async function updateNotificationPreferences(prefs: Partial<NotificationP
   return data;
 }
 
-export async function updatePrivacySettings(input: { discovery_visible?: boolean }) {
+export async function updatePrivacySettings(input: { discovery_visible?: boolean; share_city_automatically?: boolean }) {
   const { error } = await rpc<null>("update_privacy_settings", {
     _discovery_visible: input.discovery_visible ?? null,
+    _share_city_automatically: input.share_city_automatically ?? null,
   });
   if (error) throw new Error(error.message);
 }

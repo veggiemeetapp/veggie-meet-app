@@ -13,7 +13,7 @@ type RpcFn = <T>(name: string, args?: Record<string, unknown>) => Promise<{ data
 const rpc: RpcFn = <T,>(name: string, args?: Record<string, unknown>) =>
   (supabase.rpc as unknown as (n: string, a?: Record<string, unknown>) => Promise<{ data: T | null; error: { message: string } | null }>).call(supabase, name, args);
 
-export type Presence = "lives_here" | "visiting";
+export type Presence = "lives_here" | "visiting" | "here_now";
 
 /** Same shape as a search result, plus how the member is present in the city. */
 export interface VeggieHereResult extends VeggieResult {

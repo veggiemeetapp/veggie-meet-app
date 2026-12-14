@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { reportPresence, writeLastPresenceReport } from "@/lib/presence";
 import { logOnboardingEvent } from "@/lib/onboarding";
 
 export type PermissionResult = "granted" | "denied" | "dismissed" | "unsupported";
@@ -81,10 +82,21 @@ export async function requestLocationPermission(): Promise<PermissionResult> {
   }
   return new Promise((resolve) => {
     navigator.geolocation.getCurrentPosition(
-      async () => {
-        // We intentionally discard the coordinates — no persistent history.
+      async (pos) => {
         await recordPermissionResult("location", "granted");
         resolve("granted");
+        // 2026-12-14: the first fix also sets "Here now" presence (city only;
+        // the server keeps no coordinates). Best-effort, never blocks.
+        try {
+          const res = await reportPresence({
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+            accuracy: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null,
+          });
+          if (res.ok) writeLastPresenceReport(Date.now());
+        } catch {
+          /* ignore */
+        }
       },
       async (err) => {
         const r: PermissionResult = err.code === err.PERMISSION_DENIED ? "denied" : "dismissed";

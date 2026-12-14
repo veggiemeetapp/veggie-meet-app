@@ -7,6 +7,7 @@ import { TestModeBanner } from "./TestMode";
 import { FollowUpPrompt } from "@/components/postmeetup/FollowUpPrompt";
 import { useAuth } from "@/hooks/useAuth";
 import { titleForPath } from "@/lib/pageTitle";
+import { usePresenceReporter } from "@/hooks/usePresenceReporter";
 
 interface AppShellProps {
   children: ReactNode;
@@ -41,6 +42,9 @@ export function AppShell({ children }: AppShellProps) {
   // session belongs to a fully onboarded member.
   const authedShell = !loading && !!session && !!profile?.onboarding_completed;
   const hideNav = !authedShell || HIDDEN_NAV_PATTERNS.some((r) => r.test(pathname));
+  // 2026-12-14: "Here now" presence — city-level, only when location was
+  // already granted; never prompts.
+  usePresenceReporter(authedShell);
 
   // WO-085 DEF-085-03 (WCAG 2.4.2): route-template document titles.
   // WO-085 DEF-085-06 (WCAG 2.4.3 / 4.1.3): on a route change, move focus to

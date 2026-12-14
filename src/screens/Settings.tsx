@@ -633,6 +633,9 @@ function PrivacySection({
 }) {
   const [visible, setVisible] = useState(data.privacy.discovery_visible);
   const [pending, setPending] = useState(false);
+  // 2026-12-14: "Here now" presence from the device position (city only).
+  const [shareCity, setShareCity] = useState(data.privacy.share_city_automatically ?? true);
+  const [sharePending, setSharePending] = useState(false);
   // WO-081: live browser permission state, kept strictly separate from the
   // VeggieMeet-side record below. Reading these never triggers a prompt and
   // never requests coordinates.
@@ -642,6 +645,10 @@ function PrivacySection({
 
   // Keep the switch honest if the value changes elsewhere (other tab/device).
   useEffect(() => setVisible(data.privacy.discovery_visible), [data.privacy.discovery_visible]);
+  useEffect(
+    () => setShareCity(data.privacy.share_city_automatically ?? true),
+    [data.privacy.share_city_automatically],
+  );
 
   useEffect(() => {
     if (typeof window !== "undefined" && "Notification" in window) {
@@ -691,6 +698,24 @@ function PrivacySection({
     }
   }
 
+  async function toggleShareCity() {
+    const prev = shareCity;
+    const next = !prev;
+    setShareCity(next);
+    setSharePending(true);
+    try {
+      await updatePrivacySettings({ share_city_automatically: next });
+      onSaved();
+    } catch (e) {
+      setShareCity(prev);
+      toast.error("Couldn't update", {
+        description: memberSafeMessage(e),
+      });
+    } finally {
+      setSharePending(false);
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="p-4 rounded-card bg-card border border-border flex items-start gap-3">
@@ -708,6 +733,25 @@ function PrivacySection({
           onCheckedChange={toggleVisibility}
           disabled={pending}
           aria-label="Show me in Discovery"
+        />
+      </div>
+
+      <div className="p-4 rounded-card bg-card border border-border flex items-start gap-3">
+        <div className="flex-1 min-w-0">
+          <div className="text-sm font-semibold text-charcoal">
+            Share my city automatically
+          </div>
+          <div className="text-xs text-charcoal-muted mt-0.5">
+            When you arrive in a VeggieMeet city, show you as "Here now" in that
+            city's Veggies Nearby for 7 days. Only the city is stored, never your
+            location. Needs location access on this device.
+          </div>
+        </div>
+        <Switch
+          checked={shareCity}
+          onCheckedChange={toggleShareCity}
+          disabled={sharePending}
+          aria-label="Share my city automatically"
         />
       </div>
 

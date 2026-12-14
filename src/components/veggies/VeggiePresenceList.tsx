@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { MapPin, Plane, Sparkles, Users } from "lucide-react";
+import { MapPin, Navigation, Plane, Sparkles, Users } from "lucide-react";
 import { Card, EmptyState, SecondaryButton, UserAvatar } from "@/components/app";
 import { ResultReasonPill } from "@/components/search/ResultReasonPill";
 import { ResultSkeleton } from "@/components/search/ResultSkeleton";
@@ -214,6 +214,7 @@ function dietaryLabel(id: string | null): string | null {
 
 export function VeggiePresenceCard({ result }: { result: VeggieHereResult }) {
   const visiting = result.presence === "visiting";
+  const hereNow = result.presence === "here_now";
   const diet = dietaryLabel(result.dietary_identity);
   return (
     <Link
@@ -236,6 +237,11 @@ export function VeggiePresenceCard({ result }: { result: VeggieHereResult }) {
               <span className="inline-flex items-center gap-1 text-primary font-medium">
                 <Plane className="w-3 h-3" aria-hidden />
                 Visiting {formatTripRange(result.visit_start, result.visit_end)}
+              </span>
+            ) : hereNow ? (
+              <span className="inline-flex items-center gap-1 text-primary font-medium">
+                <Navigation className="w-3 h-3" aria-hidden />
+                Here now{result.city_name ? ` · from ${result.city_name}` : ""}
               </span>
             ) : result.city_name ? (
               <span className="inline-flex items-center gap-1">

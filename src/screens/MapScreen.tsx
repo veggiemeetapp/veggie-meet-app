@@ -716,7 +716,13 @@ export default function MapScreen() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-charcoal">{v.displayName}</p>
                     <p className="truncate text-xs text-charcoal-muted">
-                      {v.cityName ?? cityName}
+                      {v.presence === "here_now" ? (
+                        <span className="font-medium text-primary">Here now</span>
+                      ) : v.presence === "visiting" ? (
+                        <span className="font-medium text-primary">Visiting</span>
+                      ) : (
+                        v.cityName ?? cityName
+                      )}
                       {v.interests.length > 0 ? ` · ${v.interests.slice(0, 3).join(", ")}` : ""}
                     </p>
                   </div>
