@@ -27,7 +27,7 @@ import {
 type Tab = "stickers" | "cards" | "badges";
 
 /**
- * The Stickers / Cards / Badges body of a collection, shared by the member's
+ * The Stickers / Frames / Badges body of a collection, shared by the member's
  * own profile (inline, per Justin's 2026-11-23 feedback) and the standalone
  * Collection screen (own + other members). Owns its tab state, the card
  * dialog and the badge detail sheet; fetches nothing itself.
@@ -74,7 +74,7 @@ export function CollectionPanel({
           ariaLabel="Collection sections"
           items={[
             { key: "stickers", label: "Stickers", count: data.stickers.length },
-            { key: "cards", label: "Cards", count: data.cards.length },
+            { key: "cards", label: "Frames", count: data.cards.length },
             { key: "badges", label: "Badges", count: earnedCount, dot: newBadges.size > 0 },
           ]}
           value={tab}
@@ -283,9 +283,9 @@ function CardsTab({
     return (
       <EmptyState
         icon={<Camera className="w-5 h-5" />}
-        title={isSelf ? "No memory cards yet" : `${firstName} hasn't added memory cards yet`}
+        title={isSelf ? "No frames yet" : `${firstName} hasn't added frames yet`}
         description={
-          isSelf ? "After a meetup ends, open its summary from Past meetups and add a photo to turn it into a card." : undefined
+          isSelf ? "After a meetup ends, open its summary from Past meetups and add a photo to frame the moment." : undefined
         }
       />
     );
@@ -315,12 +315,12 @@ function MemoryCardDialog({ cardId, onClose }: { cardId: string | null; onClose:
   return (
     <Dialog open={!!cardId} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="rounded-dialog border-0 sm:max-w-sm p-4 max-h-[90dvh] overflow-y-auto">
-        <DialogTitle className="sr-only">Memory card</DialogTitle>
-        <DialogDescription className="sr-only">Full-size memory card photo</DialogDescription>
+        <DialogTitle className="sr-only">Frame</DialogTitle>
+        <DialogDescription className="sr-only">Full-size frame photo</DialogDescription>
         {q.isPending ? (
           <div className="aspect-[4/5] rounded-card bg-muted animate-pulse" />
         ) : !c || !c.available ? (
-          <p className="text-sm text-charcoal-muted text-center py-6">This card isn't available.</p>
+          <p className="text-sm text-charcoal-muted text-center py-6">This frame isn't available.</p>
         ) : (
           <div className="space-y-3">
             <MemoryCardFrame

@@ -456,7 +456,7 @@ export const BADGES: readonly BadgeDefinition[] = [
   { key: "city_hopper", name: "City Hopper", emoji: "🛵", description: "Collect stickers in 3 different cities.", target: 3 },
   { key: "social_butterfly", name: "Social Butterfly", emoji: "🦋", description: "Verify 10 real-life connections.", target: 10 },
   { key: "host_hero", name: "Host Hero", emoji: "🎉", description: "Host 5 meetups that people showed up to.", target: 5 },
-  { key: "memory_keeper", name: "Memory Keeper", emoji: "📸", description: "Save 5 meetup memory cards.", target: 5 },
+  { key: "memory_keeper", name: "Memory Keeper", emoji: "📸", description: "Frame 5 meetup moments.", target: 5 },
   { key: "founding_veggie", name: "Founding Veggie", emoji: "🌱", description: "Joined VeggieMeet in its first season.", target: 1 },
 ];
 

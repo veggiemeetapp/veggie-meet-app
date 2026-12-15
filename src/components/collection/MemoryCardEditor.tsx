@@ -78,7 +78,7 @@ export function MemoryCardEditor({
       {
         onSuccess: () => {
           setPending(null);
-          toast.success(card.found ? "Memory card updated." : "Memory card added to your collection.");
+          toast.success(card.found ? "Frame updated." : "Frame added to your collection.");
         },
         onError: (err) => toast.error(memberSafeMessage(err)),
       },
@@ -108,12 +108,12 @@ export function MemoryCardEditor({
   };
 
   const confirmRemove = () => {
-    if (!window.confirm("Remove this memory card? The photo will be deleted.")) return;
+    if (!window.confirm("Remove this frame? The photo will be deleted.")) return;
     remove.mutate(meetupId, {
       onSuccess: () => {
         setPending(null);
         setCaption("");
-        toast.success("Memory card removed.");
+        toast.success("Frame removed.");
       },
       onError: (err) => toast.error(memberSafeMessage(err)),
     });
@@ -125,7 +125,7 @@ export function MemoryCardEditor({
     <Card padding="lg" className="space-y-3" data-testid="memory-card-editor">
       <div className="flex items-center gap-2">
         <Camera className="w-4 h-4 text-primary" aria-hidden />
-        <h3 className="text-sm font-semibold text-charcoal">Memory card</h3>
+        <h3 className="text-sm font-semibold text-charcoal">Frame this moment</h3>
       </div>
       <input
         ref={fileRef}
@@ -188,7 +188,7 @@ export function MemoryCardEditor({
       ) : (
         <>
           <p className="text-sm text-charcoal-muted">
-            Took a photo with the group? Turn it into a card for your collection. Only you choose what to add.
+            Took a photo with the group? Frame it for your collection. Only you choose what to add.
           </p>
           <PrimaryButton size="sm" onClick={pick} disabled={busy}>
             <ImagePlus className="w-4 h-4" />

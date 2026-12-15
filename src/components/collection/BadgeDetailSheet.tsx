@@ -192,7 +192,7 @@ function BadgeEvidence({
       );
     }
     case "memory_keeper": {
-      if (data.cards.length === 0) return <Hint text={isSelf ? "After a meetup ends, open its summary and add a photo to make a memory card." : "No memory cards yet."} />;
+      if (data.cards.length === 0) return <Hint text={isSelf ? "After a meetup ends, open its summary and add a photo to frame the moment." : "No frames yet."} />;
       return (
         <div className="space-y-3">
           <ul className="space-y-2">
@@ -208,7 +208,7 @@ function BadgeEvidence({
             ))}
           </ul>
           <button type="button" onClick={onShowCards} className="text-sm font-semibold text-primary">
-            Open the Cards tab
+            Open the Frames tab
           </button>
         </div>
       );

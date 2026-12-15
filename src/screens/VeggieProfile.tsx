@@ -572,7 +572,7 @@ function CollectionRow({
         </div>
         <div className="text-xs text-charcoal-muted">
           {data.stickers.length} {data.stickers.length === 1 ? "sticker" : "stickers"} · {data.cards.length}{" "}
-          {data.cards.length === 1 ? "memory card" : "memory cards"}
+          {data.cards.length === 1 ? "frame" : "frames"}
         </div>
       </div>
       <ChevronRight className="w-5 h-5 text-charcoal-muted shrink-0" />

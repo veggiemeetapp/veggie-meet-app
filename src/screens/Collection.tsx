@@ -47,7 +47,7 @@ export default function Collection() {
       <AppHeader
         left={<BackButton fallback={isSelf ? "/you" : id ? `/veggie/${id}` : "/you"} />}
         title={isSelf ? "My Collection" : `${firstName}'s Collection`}
-        subtitle={isSelf ? "Stickers, cards and badges from your veggie life" : undefined}
+        subtitle={isSelf ? "Stickers, frames and badges from your veggie life" : undefined}
       />
 
       <div className="px-5 mt-2 space-y-5">
