@@ -124,7 +124,7 @@ export default function Onboarding() {
     return raw && ONBOARDING_STEP_ORDER.includes(raw) ? raw : null;
   }, [searchParams]);
 
-  const { session, profile, refreshProfile, authGate } = useAuth();
+  const { session, profile, refreshProfile, authGate, signOut } = useAuth();
   const setHomeCityMut = useSetHomeCity();
   const setSelectedMut = useSetSelectedCity();
 
@@ -260,11 +260,26 @@ export default function Onboarding() {
     [session],
   );
 
+  // 2026-12-15: a signed-in member who wants a different account could never
+  // leave the first post-auth step (Back bounced straight back to it). Back
+  // from there, or "Not you?", now signs out and returns to the sign-in step.
+  const switchAccount = useCallback(async () => {
+    try {
+      await signOut();
+    } catch {
+      /* the auth listener clears local state regardless */
+    }
+    setAuthIntent("signin");
+    setStep("auth");
+    setHydrated(false);
+    toast("Signed out", { description: "Sign in with the account you used before." });
+  }, [signOut]);
+
   function goBack() {
     if (stepIndex <= 0) return;
     const prev = ONBOARDING_STEP_ORDER[stepIndex - 1];
     if (prev === "auth" && session) {
-      setStep("welcome");
+      void switchAccount();
       return;
     }
     setStep(prev);
@@ -483,6 +498,8 @@ export default function Onboarding() {
             pronouns={pronouns}
             setPronouns={setPronouns}
             onContinue={handleIdentityContinue}
+            signedInAs={session?.user?.email ?? null}
+            onUseDifferentAccount={switchAccount}
           />
         )}
         {step === "dietary" && (
@@ -1159,12 +1176,16 @@ function Identity({
   pronouns,
   setPronouns,
   onContinue,
+  signedInAs,
+  onUseDifferentAccount,
 }: {
   displayName: string;
   setDisplayName: (s: string) => void;
   pronouns: string;
   setPronouns: (s: string) => void;
   onContinue: () => void;
+  signedInAs?: string | null;
+  onUseDifferentAccount?: () => void;
 }) {
   const canContinue = displayName.trim().length > 0;
   return (
@@ -1176,6 +1197,18 @@ function Identity({
         <p className="mt-2 text-base text-charcoal-muted">
           A first name is enough — this is how you'll show up around the community.
         </p>
+        {signedInAs && onUseDifferentAccount && (
+          <p className="mt-3 text-sm text-charcoal-muted" data-testid="signed-in-as">
+            Signed in as <span className="font-medium text-charcoal break-all">{signedInAs}</span>.{" "}
+            <button
+              type="button"
+              onClick={onUseDifferentAccount}
+              className="font-semibold text-primary underline-offset-2 hover:underline"
+            >
+              Not you? Use a different account
+            </button>
+          </p>
+        )}
       </div>
       <div className="space-y-5 flex-1">
         <div>
