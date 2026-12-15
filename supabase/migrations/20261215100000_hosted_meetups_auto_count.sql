@@ -37,8 +37,9 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     FROM (SELECT * FROM happened UNION ALL SELECT * FROM completed) u
    GROUP BY u.meetup_id;
 $$;
-REVOKE ALL ON FUNCTION public._legit_hosted_meetup_ids(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public._legit_hosted_meetup_ids(uuid) TO authenticated, service_role;
+-- Internal helper: only the SECURITY DEFINER impact/collection RPCs call it,
+-- so no member role is granted execute (it carries no block or visibility checks).
+REVOKE ALL ON FUNCTION public._legit_hosted_meetup_ids(uuid) FROM PUBLIC, anon, authenticated;
 
 -- Member-facing wording: memory cards are now called Frames. Body is the
 -- 2026-11-21 upsert_meetup_memory_card verbatim except the three messages.
