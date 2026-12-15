@@ -117,3 +117,23 @@ export async function reverifyPlace(
   });
   if (error) throw new Error(error.message);
 }
+
+/** 2026-12-15: hide a published place from members (or show it again). Note required. */
+export async function setPlaceActive(placeId: string, active: boolean, note: string): Promise<void> {
+  const { error } = await rpc("set_community_place_active", {
+    _place_id: placeId,
+    _active: active,
+    _note: note,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** 2026-12-15: move a published place to another active city. Note required. */
+export async function setPlaceCity(placeId: string, cityId: string, note: string): Promise<void> {
+  const { error } = await rpc("set_community_place_city", {
+    _place_id: placeId,
+    _city_id: cityId,
+    _note: note,
+  });
+  if (error) throw new Error(error.message);
+}

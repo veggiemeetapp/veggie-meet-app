@@ -22,8 +22,11 @@ import {
   fetchMaintenancePlaces,
   fetchPlaceStatusHistory,
   reverifyPlace,
+  setPlaceActive,
+  setPlaceCity,
   setPlaceStatus,
 } from "@/lib/placeMaintenance";
+import { useActiveCities } from "@/hooks/useLocation";
 import type { CommunityPlaceMaintenanceStatus } from "@/types";
 
 const STATUS_OPTIONS: CommunityPlaceMaintenanceStatus[] = [
@@ -89,11 +92,15 @@ export function PlaceMaintenance() {
   const [status, setStatus] = useState<CommunityPlaceMaintenanceStatus>("needs_reverification");
   const [note, setNote] = useState("");
   const [classification, setClassification] = useState<string>("fully_vegan");
-  const [confirm, setConfirm] = useState<null | "status" | "reverify">(null);
+  const [confirm, setConfirm] = useState<null | "status" | "reverify" | "active">(null);
+  // 2026-12-15: hide/show and move-to-city, so a misfiled or mistaken place
+  // can be fixed without touching the database.
+  const [cityId, setCityId] = useState("");
+  const citiesQ = useActiveCities();
   /** Element that opened the confirmation dialog — focus returns here on close. */
   const triggerRef = useRef<HTMLElement | null>(null);
 
-  function openConfirm(kind: "status" | "reverify", e: MouseEvent<HTMLButtonElement>) {
+  function openConfirm(kind: "status" | "reverify" | "active", e: MouseEvent<HTMLButtonElement>) {
     triggerRef.current = e.currentTarget;
     setConfirm(kind);
   }
@@ -163,7 +170,41 @@ export function PlaceMaintenance() {
     },
   });
 
-  const pending = statusM.isPending || reverifyM.isPending;
+  const activeM = useMutation({
+    mutationFn: async () => {
+      if (!selected) throw new Error("No place selected");
+      await setPlaceActive(selected.id, !selected.is_active, note.trim());
+    },
+    onSuccess: () => {
+      const hidden = selected?.is_active;
+      setNote("");
+      closeConfirm();
+      invalidate();
+      toast.success(hidden ? "Hidden from members." : "Visible to members again.");
+    },
+    onError: (e: Error) => {
+      closeConfirm();
+      toast.error(e.message);
+    },
+  });
+
+  const cityM = useMutation({
+    mutationFn: async () => {
+      if (!selected) throw new Error("No place selected");
+      if (!cityId) throw new Error("Choose a city first.");
+      await setPlaceCity(selected.id, cityId, note.trim());
+    },
+    onSuccess: () => {
+      const name = citiesQ.data?.find((c) => c.id === cityId)?.name ?? "the new city";
+      setNote("");
+      setCityId("");
+      invalidate();
+      toast.success(`Moved to ${name}.`);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const pending = statusM.isPending || reverifyM.isPending || activeM.isPending || cityM.isPending;
 
   return (
     <section className="space-y-2 min-w-0">
@@ -338,6 +379,46 @@ export function PlaceMaintenance() {
 
 
                   <div className="rounded-control border p-3 space-y-2">
+                    <p className="text-xs font-medium">Visibility and city</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Hide a place added by mistake (members stop seeing it everywhere; its data is
+                      kept so it can be shown again), or move it to the right city. Both need the
+                      owner note above.
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant={p.is_active ? "destructive" : "default"}
+                        onClick={(e) => openConfirm("active", e)}
+                        disabled={pending || note.trim().length === 0}
+                      >
+                        {activeM.isPending ? "Saving…" : p.is_active ? "Hide from members" : "Show to members"}
+                      </Button>
+                      <select
+                        aria-label="Move to city"
+                        value={cityId}
+                        onChange={(e) => setCityId(e.target.value)}
+                        className="h-9 rounded-md border bg-background px-2 text-sm"
+                      >
+                        <option value="">Move to city…</option>
+                        {(citiesQ.data ?? []).map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => cityM.mutate()}
+                        disabled={pending || !cityId || note.trim().length === 0}
+                      >
+                        {cityM.isPending ? "Moving…" : "Move"}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="rounded-control border p-3 space-y-2">
                     <p className="text-xs font-medium">Restore through reverification</p>
                     <p className="text-[11px] text-muted-foreground">
                       A place can only return to operational here — a casual status toggle back is
@@ -405,14 +486,25 @@ export function PlaceMaintenance() {
         <AlertDialogContent className="max-w-[min(92vw,32rem)]">
           <AlertDialogHeader>
             <AlertDialogTitle className="[overflow-wrap:anywhere]">
-              {confirm === "reverify"
+              {confirm === "active"
+                ? selected?.is_active
+                  ? "Hide this place from members?"
+                  : "Show this place to members again?"
+                : confirm === "reverify"
                 ? "Reverify this place?"
                 : status === "permanently_closed"
                   ? "Permanently close this place?"
                   : `Set status to ${MAINTENANCE_STATUS_LABEL[status].toLowerCase()}?`}
             </AlertDialogTitle>
             <AlertDialogDescription className="[overflow-wrap:anywhere]">
-              {confirm === "reverify" ? (
+              {confirm === "active" ? (
+                <>
+                  {selected?.name}
+                  {selected?.is_active
+                    ? " disappears from discovery, the map, search and the Host picker. Nothing is deleted; you can show it again here."
+                    : " becomes visible again in discovery, the map, search and the Host picker."}
+                </>
+              ) : confirm === "reverify" ? (
                 <>
                   {selected?.name} returns to discovery, search, the Host picker, hosting and
                   check-in. The confirmed classification and reverification date are recorded in
@@ -438,13 +530,14 @@ export function PlaceMaintenance() {
             <AlertDialogAction
               disabled={pending}
               className={
-                confirm === "status" && status === "permanently_closed"
+                (confirm === "status" && status === "permanently_closed") || (confirm === "active" && selected?.is_active)
                   ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   : undefined
               }
               onClick={(e) => {
                 e.preventDefault();
                 if (confirm === "reverify") reverifyM.mutate();
+                else if (confirm === "active") activeM.mutate();
                 else statusM.mutate();
               }}
             >
