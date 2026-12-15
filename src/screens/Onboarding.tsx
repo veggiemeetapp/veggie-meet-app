@@ -754,6 +754,10 @@ function Auth({
         // entering the app, so private route guards never see an intermediate
         // signed-out state.
         redirect_uri: `${window.location.origin}${AUTH_CALLBACK_PATH}`,
+        // 2026-12-15: always show Google's account chooser. Safari otherwise
+        // reuses the last Google session silently, which signed Justin into
+        // the wrong account with no way to pick another.
+        extraParams: { prompt: "select_account" },
       });
       if (result.error) {
         stashPostAuthPath(null);

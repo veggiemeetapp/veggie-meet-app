@@ -30,7 +30,8 @@ const HIDDEN_NAV_PATTERNS = [
   /^\/veggie\//,
   /^\/notifications/,
   /^\/settings/,
-  /^\/owner\//,
+  // 2026-12-15: owner screens keep the bottom nav. Justin got stuck in
+  // Community Place operations on Safari with no visible exit.
   /^\/\.lovable\/oauth\//,
 ];
 

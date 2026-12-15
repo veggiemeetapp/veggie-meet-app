@@ -270,7 +270,7 @@ export default function OwnerPlaceReverify() {
 
   return (
     <div className="flex-1 flex flex-col pb-24">
-      <header className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b px-4 py-3 flex items-center gap-3">
+      <header className="safe-top sticky top-0 z-10 bg-background/95 backdrop-blur border-b px-4 py-3 flex items-center gap-3">
         <Button variant="ghost" size="icon" aria-label="Back to owner places" onClick={() => navigate("/owner/places")}>
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </Button>
