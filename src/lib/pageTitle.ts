@@ -32,7 +32,7 @@ const EXACT: Record<string, string> = {
   "/settings/feedback": "Send beta feedback",
   "/safety": "Safety & Trust",
   "/impact": "Community Impact",
-  "/network": "Veggie Network",
+  "/network": "Your Veggies",
   "/privacy": "Privacy",
   "/terms": "Terms",
   "/community-guidelines": "Community Guidelines",

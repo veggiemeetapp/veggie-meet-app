@@ -172,8 +172,8 @@ export default function VeggieNetwork() {
   return (
     <>
       <AppHeader
-        title="Veggie Network"
-        subtitle="Your connections and new people to meet."
+        title="Your Veggies"
+        subtitle="Veggies you are connected with, and new people to meet."
         left={
           <BackButton fallback="/you" />
         }
@@ -459,7 +459,7 @@ function SearchBar({
     <div className="relative">
       <Search className="w-4 h-4 text-charcoal-muted absolute left-3 top-1/2 -translate-y-1/2" />
       <input
-        aria-label="Search your Veggie Network"
+        aria-label="Search your Veggies"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Search by name or city"

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Sticker } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,6 +21,10 @@ import { memberSafeMessage } from "@/lib/errors";
 export default function Collection() {
   const { id } = useParams();
   const navigate = useNavigate();
+  // 2026-12-16: profile tiles deep-link straight to a tab (?tab=badges|stickers|cards).
+  const [searchParams] = useSearchParams();
+  const rawTab = searchParams.get("tab");
+  const initialTab = rawTab === "badges" || rawTab === "cards" || rawTab === "stickers" ? rawTab : "stickers";
   const { profile: me } = useAuth();
   const isSelf = !id || id === me?.id;
 
@@ -100,7 +104,7 @@ export default function Collection() {
               </Card>
             )}
 
-            <CollectionPanel data={data} isSelf={isSelf} firstName={firstName} />
+            <CollectionPanel data={data} isSelf={isSelf} firstName={firstName} initialTab={initialTab} />
           </>
         )}
       </div>

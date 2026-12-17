@@ -29,6 +29,7 @@ import {
 import { showErrorToast } from "@/lib/errorToast";
 import { fetchMyCityChats, type CityRoom } from "@/lib/cityChat";
 import { flagEmoji } from "@/lib/countries";
+import { fetchNetwork } from "@/lib/relationships";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -70,6 +71,15 @@ function focusChatsHeading(attempt = 0) {
 
 export default function Chats() {
   const { profile } = useAuth();
+  // 2026-12-16 (Loan): "how do I see the Veggies I've connected with?" —
+  // a row of your Veggies at the top of Chats, where people go to message.
+  const networkQuery = useQuery({
+    queryKey: ["veggie-network", profile?.id],
+    enabled: !!profile?.id,
+    queryFn: () => fetchNetwork(profile!.id),
+    staleTime: 60_000,
+  });
+  const myVeggies = networkQuery.data?.all ?? [];
   const [q, setQ] = useState("");
   const navigate = useNavigate();
   const routerLocation = useLocation();
@@ -225,6 +235,34 @@ export default function Chats() {
             />
           </div>
         </div>
+      )}
+
+      {myVeggies.length > 0 && !q.trim() && (
+        <section className="mb-4" aria-label="Your Veggies" data-testid="your-veggies-row">
+          <div className="px-5 flex items-center justify-between mb-2">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-charcoal-muted">
+              Your Veggies · {myVeggies.length}
+            </h2>
+            <Link to="/network" className="min-h-11 inline-flex items-center text-xs font-semibold text-primary">
+              See all
+            </Link>
+          </div>
+          <ul className="flex gap-3 overflow-x-auto no-scrollbar px-5 pb-1">
+            {myVeggies.slice(0, 20).map((r) => (
+              <li key={r.id} className="shrink-0 w-16">
+                <Link
+                  to={`/veggie/${r.other.profileId}`}
+                  className="flex flex-col items-center gap-1 rounded-card focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                >
+                  <UserAvatar name={r.other.displayName} src={r.other.avatarUrl ?? undefined} seed={r.other.profileId} size="lg" />
+                  <span className="w-full truncate text-center text-[11px] text-charcoal">
+                    {r.other.displayName.split(/\s+/)[0]}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {rooms.length > 0 && !q.trim() && (

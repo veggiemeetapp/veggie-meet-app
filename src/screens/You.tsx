@@ -16,9 +16,17 @@ import {
   Settings as SettingsIcon,
   Share2,
   Sparkles,
-  Users, Flag, } from "lucide-react";
+  Users,
+  Flag,
+  Award,
+  Sticker,
+} from "lucide-react";
 import { useMyCollection } from "@/hooks/useCollection";
-import { profileLevel, type Collection as CollectionData } from "@/lib/collection";
+import { evaluateBadges, profileLevel, type Collection as CollectionData } from "@/lib/collection";
+import { ProfileStatsRow } from "@/components/profile/ProfileStatsRow";
+import { fetchConnectionCount } from "@/lib/relationships";
+import { useLocationContext } from "@/hooks/useLocation";
+import { useChallengeList } from "@/hooks/useChallenges";
 import { LevelRing } from "@/components/collection/LevelRing";
 import { CollectionPanel } from "@/components/collection/CollectionPanel";
 import { SegmentedTabs } from "@/components/app/SegmentedTabs";
@@ -86,6 +94,27 @@ export default function You() {
 
   // Collection (level, stickers, cards, badges) shown inline on the profile.
   const collectionQuery = useMyCollection(!!profile?.id);
+  // 2026-12-16: connections under the name + journey tiles (attended,
+  // challenges, badges, stickers) next to Community Impact.
+  const connectionsQuery = useQuery({
+    queryKey: ["connection-count", profile?.id],
+    enabled: !!profile?.id,
+    queryFn: () => fetchConnectionCount(profile!.id),
+    staleTime: 30_000,
+  });
+  const locationQuery = useLocationContext();
+  const challengesQuery = useChallengeList(locationQuery.data?.selected_city?.id ?? null);
+  const headerLevel = useMemo(
+    () => (collectionQuery.data ? profileLevel(collectionQuery.data.stickers, collectionQuery.data.stats).level : null),
+    [collectionQuery.data],
+  );
+  const badgesEarned = useMemo(
+    () =>
+      collectionQuery.data
+        ? evaluateBadges(collectionQuery.data.stickers, collectionQuery.data.stats).filter((b) => b.earned).length
+        : null,
+    [collectionQuery.data],
+  );
   const countriesQuery = useProfileCountries(profile?.id, true);
   const viewsQuery = useQuery({
     queryKey: ["my-profile-views", profile?.id],
@@ -230,6 +259,12 @@ export default function You() {
               {profile.current_city}
             </p>
           )}
+          <ProfileStatsRow
+            className="mt-2"
+            connections={connectionsQuery.data ?? null}
+            meetupsHosted={impactQuery.data?.meetups_hosted ?? null}
+            level={headerLevel}
+          />
           {profile.bio && (
             <p className="mt-3 text-sm text-charcoal leading-relaxed max-w-xs">
               {profile.bio}
@@ -270,6 +305,16 @@ export default function You() {
           placesSupported={impactQuery.data?.community_places_supported ?? 0}
           meetupsHosted={impactQuery.data?.meetups_hosted ?? 0}
           onViewImpact={() => navigate("/impact")}
+          meetupsAttended={collectionQuery.data?.stats.meetups_attended ?? null}
+          challengesCompleted={challengesQuery.data ? challengesQuery.data.completed.length : null}
+          badgesEarned={badgesEarned}
+          stickers={collectionQuery.data ? collectionQuery.data.stickers.length : null}
+          onShowPast={() => {
+            setTab("past");
+            document.getElementById("my-meetups")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+          onShowChallenges={() => navigate("/challenges")}
+          onShowCollection={(t) => navigate(`/you/collection?tab=${t}`)}
         />
 
         {/* Collection, inline on the profile (stickers / cards / badges) */}
@@ -294,7 +339,7 @@ export default function You() {
         </section>
 
         {/* My meetups: Hosting / Going / Past in one switcher (Justin, 2026-11-23) */}
-        <section>
+        <section id="my-meetups" className="scroll-mt-20">
           <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-charcoal-muted mb-2">
             My meetups
           </h3>
@@ -470,6 +515,13 @@ function LevelImpactCard({
   placesSupported,
   meetupsHosted,
   onViewImpact,
+  meetupsAttended,
+  challengesCompleted,
+  badgesEarned,
+  stickers,
+  onShowPast,
+  onShowChallenges,
+  onShowCollection,
 }: {
   collection: CollectionData | undefined;
   collectionLoading: boolean;
@@ -478,6 +530,13 @@ function LevelImpactCard({
   placesSupported: number;
   meetupsHosted: number;
   onViewImpact: () => void;
+  meetupsAttended: number | null;
+  challengesCompleted: number | null;
+  badgesEarned: number | null;
+  stickers: number | null;
+  onShowPast: () => void;
+  onShowChallenges: () => void;
+  onShowCollection: (tab: "stickers" | "badges") => void;
 }) {
   const level = useMemo(
     () => (collection ? profileLevel(collection.stickers, collection.stats) : null),
@@ -559,16 +618,51 @@ function LevelImpactCard({
             icon={<Handshake className="w-4 h-4" />}
             label="Veggies Met"
             value={impactLoading ? "—" : veggiesMet}
+            onClick={onViewImpact}
           />
           <ImpactMetric
             icon={<Home className="w-4 h-4" />}
             label="Places Supported"
             value={impactLoading ? "—" : placesSupported}
+            onClick={onViewImpact}
           />
           <ImpactMetric
             icon={<Sparkles className="w-4 h-4" />}
             label="Meetups Hosted"
             value={impactLoading ? "—" : meetupsHosted}
+            onClick={onViewImpact}
+          />
+        </div>
+
+        {/* Your journey (Justin, 2026-12-16): what you have collected along the way. */}
+        <div className="flex items-center gap-2">
+          <Flag className="w-4 h-4 text-primary" />
+          <h4 className="text-sm font-semibold text-charcoal tracking-tight">Your journey</h4>
+        </div>
+        <div className="grid grid-cols-2 gap-3" data-testid="journey-grid">
+          <ImpactMetric
+            icon={<Calendar className="w-4 h-4" />}
+            label="Meetups Attended"
+            value={meetupsAttended ?? "—"}
+            onClick={onShowPast}
+          />
+          <ImpactMetric
+            icon={<Flag className="w-4 h-4" />}
+            label="Challenges Completed"
+            value={challengesCompleted ?? "—"}
+            onClick={onShowChallenges}
+          />
+          <ImpactMetric
+            icon={<Award className="w-4 h-4" />}
+            label="Badges Collected"
+            value={badgesEarned ?? "—"}
+            onClick={() => onShowCollection("badges")}
+          />
+          <ImpactMetric
+            icon={<Sticker className="w-4 h-4" />}
+            label="Stickers Collected"
+            value={stickers ?? "—"}
+            onClick={() => onShowCollection("stickers")}
           />
         </div>
         {/* WO-095 §9: at zero, bare zeros read as failure — explain how impact
@@ -587,13 +681,24 @@ function ImpactMetric({
   icon,
   label,
   value,
+  onClick,
 }: {
   icon: React.ReactNode;
   label: string;
   value: number | string;
+  onClick?: () => void;
 }) {
+  const Tag = onClick ? "button" : "div";
   return (
-    <div className="rounded-card bg-soft-green/60 p-5">
+    <Tag
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      aria-label={onClick ? `${label}: ${value}. Open` : undefined}
+      className={cn(
+        "rounded-card bg-soft-green/60 p-5 text-left",
+        onClick && "transition-colors hover:bg-soft-green focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.99]",
+      )}
+    >
       <div className="text-3xl font-bold text-charcoal tabular-nums leading-none">
         <AnimatedNumber value={value} />
       </div>
@@ -604,8 +709,7 @@ function ImpactMetric({
         <span className="shrink-0 [&_svg]:w-4 [&_svg]:h-4">{icon}</span>
         <span className="min-w-0">{label}</span>
       </div>
-
-    </div>
+    </Tag>
   );
 }
 

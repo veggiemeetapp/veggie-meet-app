@@ -118,6 +118,20 @@ async function fetchVerifiedPeerIds(meId: string): Promise<Set<string>> {
   return peers;
 }
 
+/**
+ * 2026-12-16: how many Veggies the member is connected with (connected or
+ * verified, blocked pairs excluded). Light enough for the profile header; no
+ * profile hydration.
+ */
+export async function fetchConnectionCount(meId: string): Promise<number> {
+  const [rows, blockedOthers] = await Promise.all([fetchAll(meId), fetchSuppressedProfileIds()]);
+  return rows.filter((r) => {
+    if (r.status !== "connected" && r.status !== "verified") return false;
+    const other = r.profile_a_id === meId ? r.profile_b_id : r.profile_a_id;
+    return !blockedOthers.has(other);
+  }).length;
+}
+
 export async function fetchNetwork(meId: string) {
   const rows = await fetchAll(meId);
   // Hide blocked pairs from active views, in BOTH directions. `user_blocks`
