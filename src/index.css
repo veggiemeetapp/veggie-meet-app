@@ -321,4 +321,17 @@ html {
     -webkit-user-select: none;
     user-select: none;
   }
+
+  /* Images are UI, not documents: a long-press must not open the iOS image
+     callout (Share / Save to Photos / Look Up), which crashes the native app
+     inside WKWebView and breaks the app feel in Safari. Pinch and tap are
+     unaffected. */
+  img,
+  svg,
+  video {
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
 }
