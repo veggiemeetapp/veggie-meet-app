@@ -68,6 +68,9 @@ const ChallengeFeed = lazy(() => import("./screens/ChallengeFeed"));
 const ChallengeLeaderboard = lazy(() => import("./screens/ChallengeLeaderboard"));
 const OwnerChallenges = lazy(() => import("./screens/OwnerChallenges"));
 const CountriesGlobe = lazy(() => import("./screens/CountriesGlobe"));
+const SupportVeggieMeet = lazy(() => import("./screens/SupportVeggieMeet"));
+const ProfileViewers = lazy(() => import("./screens/ProfileViewers"));
+const OwnerSupporters = lazy(() => import("./screens/OwnerSupporters"));
 const Settings = lazy(() => import("./screens/Settings"));
 const OwnerPlaceOperations = lazy(() => import("./screens/OwnerPlaceOperations"));
 const OwnerPlaceReverify = lazy(() => import("./screens/OwnerPlaceReverify"));
@@ -274,6 +277,8 @@ const App = () => (
                 <Route path="/you/collection" element={gated(<Collection />)} />
                 <Route path="/veggie/:id/collection" element={gated(<Collection />)} />
                 <Route path="/you/countries" element={gated(<CountriesGlobe />)} />
+                <Route path="/you/support" element={gated(<SupportVeggieMeet />)} />
+                <Route path="/you/viewers" element={gated(<ProfileViewers />)} />
                 <Route path="/veggie/:id/countries" element={gated(<CountriesGlobe />)} />
                 <Route path="/network/:id" element={gated(<RelationshipDetail />)} />
                 <Route path="/veggie/:id" element={gated(<VeggieProfile />)} />
@@ -292,6 +297,7 @@ const App = () => (
                 <Route path="/challenges/:id" element={gated(<ChallengeDetail />)} />
                 <Route path="/challenges/:id/photos" element={gated(<ChallengeFeed />)} />
                 <Route path="/owner/challenges" element={ownerGated(<OwnerChallenges />)} />
+                <Route path="/owner/supporters" element={ownerGated(<OwnerSupporters />)} />
                 <Route path="/owner/places" element={ownerGated(<OwnerPlaceOperations />)} />
                 {/* WO-106: direct entry to the Today curation tab. */}
                 <Route

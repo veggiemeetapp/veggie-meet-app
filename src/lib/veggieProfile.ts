@@ -6,6 +6,7 @@ import {
 } from "@/lib/backend";
 import { todayISO } from "@/lib/todayDate";
 import { fetchSocialHandles } from "@/lib/socials";
+import { isSupporterUntil } from "@/lib/supporter";
 import type { CommunityPlace, Meetup } from "@/types";
 
 export type Dietary = "vegan" | "vegetarian" | "plant_based" | "curious";
@@ -26,6 +27,8 @@ export interface VeggieProfile {
   dietary: Dietary;
   instagramHandle: string | null;
   tiktokHandle: string | null;
+  /** Supporter badge (2026-12-21). */
+  isSupporter: boolean;
 }
 
 export interface VeggieProfileBundle {
@@ -107,7 +110,7 @@ export async function fetchVeggieProfileBundle(
   const { data: prof } = await supabase
     .from("profiles")
     .select(
-      "id, display_name, bio, avatar_url, current_city, interests, home_city_id, is_active_host, created_at, pronouns, dietary_identity, cities:home_city_id(name)",
+      "id, display_name, bio, avatar_url, current_city, interests, home_city_id, is_active_host, created_at, pronouns, dietary_identity, supporter_until, cities:home_city_id(name)",
     )
     .eq("id", targetProfileId)
     .maybeSingle();
@@ -224,6 +227,7 @@ export async function fetchVeggieProfileBundle(
       dietary: resolveDietary((prof as any).dietary_identity, interests),
       instagramHandle: socials.instagram_handle,
       tiktokHandle: socials.tiktok_handle,
+      isSupporter: isSupporterUntil(prof.supporter_until),
     },
     upcoming,
     favoritePlaces,

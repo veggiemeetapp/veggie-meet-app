@@ -35,6 +35,9 @@ export type Profile = {
   onboarding_completed: boolean;
   dietary_identity: string | null;
   community_guidelines_accepted_at: string | null;
+  /** Supporter (2026-12-21): null = never, past = former, future = current. */
+  supporter_since?: string | null;
+  supporter_until?: string | null;
 };
 
 interface AuthCtx {

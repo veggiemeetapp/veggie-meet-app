@@ -20,6 +20,8 @@ export interface VeggieResult {
   dietary_identity: string | null;
   interests: string[];
   shared_interests_label: string | null;
+  /** Supporter badge (2026-12-21); older backends omit it. */
+  is_supporter?: boolean;
 
   shared_meetup_title: string | null;
   relationship: "none" | "pending" | "connected" | "verified";

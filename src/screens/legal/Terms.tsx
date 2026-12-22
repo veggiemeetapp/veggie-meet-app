@@ -88,6 +88,21 @@ export default function Terms() {
         </p>
       </PolicySection>
 
+      <PolicySection heading="Supporting VeggieMeet">
+        <p>
+          VeggieMeet is free. You can choose to become a Supporter with a
+          monthly or yearly contribution. Supporting is voluntary, adds a few
+          small thank-yous (a badge, priority in Veggies Here, seeing who viewed
+          your profile) and never removes anything from members who don't
+          support. Payments are handled by Stripe on the web and by Apple on
+          iPhone; subscriptions renew automatically until you cancel, which you
+          can do at any time from the Support screen, your Apple subscriptions
+          or by emailing us. Cancelling keeps your Supporter perks until the end
+          of the period you already paid for. Owners may also gift Supporter
+          periods.
+        </p>
+      </PolicySection>
+
       <PolicySection heading="Privacy">
         <p>
           How your information is handled is described on the{" "}

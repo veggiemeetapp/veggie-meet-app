@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { MapPin, Navigation, Plane, Sparkles, Users } from "lucide-react";
 import { Card, EmptyState, SecondaryButton, UserAvatar } from "@/components/app";
 import { ResultReasonPill } from "@/components/search/ResultReasonPill";
+import { SupporterBadge } from "@/components/profile/SupporterBadge";
 import { ResultSkeleton } from "@/components/search/ResultSkeleton";
 import { DIETARY_OPTIONS } from "@/lib/onboarding";
 import { memberSafeMessage } from "@/lib/errors";
@@ -225,7 +226,10 @@ export function VeggiePresenceCard({ result }: { result: VeggieHereResult }) {
         <UserAvatar name={result.display_name} src={result.avatar_url ?? undefined} size="md" />
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline justify-between gap-2">
-            <h3 className="font-semibold text-sm text-charcoal truncate">{result.display_name}</h3>
+            <h3 className="font-semibold text-sm text-charcoal truncate">
+              {result.display_name}
+              {result.is_supporter && <SupporterBadge variant="inline" className="ml-1" />}
+            </h3>
             {relLabel[result.relationship] && (
               <span className="text-[10px] font-medium text-charcoal-muted shrink-0">
                 {relLabel[result.relationship]}

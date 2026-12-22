@@ -50,6 +50,7 @@ import { usePublicCollection } from "@/hooks/useCollection";
 import { useProfileCountries } from "@/hooks/useProfileCountries";
 import { CountriesPill } from "@/components/profile/CountriesPill";
 import { KudosPill } from "@/components/profile/KudosPill";
+import { SupporterBadge } from "@/components/profile/SupporterBadge";
 import { MutualsCard } from "@/components/profile/MutualsCard";
 import { SocialLinks } from "@/components/profile/SocialLinks";
 import { recordProfileView } from "@/lib/profileViews";
@@ -198,6 +199,7 @@ export default function VeggieProfile() {
             <SocialLinks instagram={bundle.profile.instagramHandle} tiktok={bundle.profile.tiktokHandle} className="mt-3" />
             <div className="mt-3 flex items-center gap-2 flex-wrap justify-center">
               <DietaryBadge dietary={bundle.profile.dietary} />
+              {bundle.profile.isSupporter && <SupporterBadge />}
               <KudosPill profileId={bundle.profile.id} />
               {bundle.profile.isActiveHost && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-muted text-charcoal">

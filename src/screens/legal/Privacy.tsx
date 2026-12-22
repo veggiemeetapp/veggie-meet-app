@@ -76,6 +76,14 @@ export default function Privacy() {
             are yours; there is no public activity feed.
           </li>
           <li>Reports and blocks are private. The other person is not told.</li>
+          <li>
+            When you open another member's profile, we record that you viewed
+            it. Everyone sees how many members viewed their own profile.
+            Members who support VeggieMeet (Supporters) can also see the names
+            of members who viewed their profile in the last 30 days. If you hide
+            yourself from Discovery, your name is never shown there. Blocking
+            removes you from each other's lists.
+          </li>
         </ul>
       </PolicySection>
 
@@ -104,6 +112,11 @@ export default function Privacy() {
           Google Places data used to verify Community Places, and an email
           delivery provider for account emails. The final Privacy Policy will
           name these formally once reviewed.
+        </p>
+        <p>
+          If you become a Supporter on the web, Stripe processes your payment.
+          Card details go to Stripe only; VeggieMeet stores your Stripe customer
+          and subscription identifiers, your plan and its renewal date.
         </p>
       </PolicySection>
 

@@ -38,7 +38,9 @@ import { CountriesPill } from "@/components/profile/CountriesPill";
 import { KudosPill } from "@/components/profile/KudosPill";
 import { useProfileCountries } from "@/hooks/useProfileCountries";
 import { fetchMyProfileViews } from "@/lib/profileViews";
-import { Eye } from "lucide-react";
+import { Eye, HeartHandshake } from "lucide-react";
+import { SupporterBadge } from "@/components/profile/SupporterBadge";
+import { isSupporterUntil, formatSupporterMonth } from "@/lib/supporter";
 import {
   AppHeader,
   Card,
@@ -116,6 +118,8 @@ export default function You() {
     [collectionQuery.data],
   );
   const countriesQuery = useProfileCountries(profile?.id, true);
+  const isSupporter = isSupporterUntil(profile?.supporter_until);
+  const supporterSince = formatSupporterMonth(profile?.supporter_since);
   const viewsQuery = useQuery({
     queryKey: ["my-profile-views", profile?.id],
     enabled: !!profile?.id,
@@ -252,6 +256,7 @@ export default function You() {
               must wrap instead of forcing horizontal scroll at 320 CSS px. */}
           <h2 className="mt-3 text-xl font-semibold text-charcoal [overflow-wrap:anywhere] max-w-full">
             {profile.display_name}
+            {isSupporter && <SupporterBadge variant="inline" className="ml-1.5 [&_svg]:w-4 [&_svg]:h-4" />}
           </h2>
           {profile.current_city && (
             <p className="mt-0.5 inline-flex items-center gap-1 text-sm text-charcoal-muted">
@@ -289,10 +294,16 @@ export default function You() {
             onClick={() => navigate("/you/countries")}
           />
           {!!viewsQuery.data?.week && (
-            <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-charcoal-muted" data-testid="profile-views">
+            <button
+              type="button"
+              onClick={() => navigate("/you/viewers")}
+              className="mt-3 inline-flex items-center gap-1.5 text-xs text-charcoal-muted hover:text-charcoal rounded-full px-2 py-1 -mx-2 -my-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              data-testid="profile-views"
+            >
               <Eye className="w-3.5 h-3.5" aria-hidden />
               {viewsQuery.data.week} {viewsQuery.data.week === 1 ? "Veggie" : "Veggies"} viewed your profile this week
-            </p>
+              <ChevronRight className="w-3.5 h-3.5" aria-hidden />
+            </button>
           )}
         </Card>
 
@@ -403,6 +414,38 @@ export default function You() {
           )}
         </section>
 
+        {/* Supporter (2026-12-21): a quiet entry, never a banner or popup. */}
+        <Card
+          interactive
+          padding="md"
+          tabIndex={0}
+          aria-label="Support VeggieMeet"
+          data-testid="support-entry"
+          onClick={() => navigate("/you/support")}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              navigate("/you/support");
+            }
+          }}
+          className="flex items-center gap-3"
+        >
+          <div className="w-10 h-10 rounded-card bg-soft-green text-primary flex items-center justify-center">
+            {isSupporter ? <Leaf className="w-5 h-5" /> : <HeartHandshake className="w-5 h-5" />}
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-semibold text-charcoal">
+              {isSupporter ? "You're a Supporter" : "Support VeggieMeet"}
+            </div>
+            <div className="text-xs text-charcoal-muted">
+              {isSupporter
+                ? `Thank you${supporterSince ? ` · since ${supporterSince}` : ""}`
+                : "Help keep the community growing. Everything stays free."}
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-charcoal-muted shrink-0" />
+        </Card>
+
         {/* WO-101B: owner-only Community Place operations entry */}
         {ownerQuery.data === true && (
           <Card
@@ -437,6 +480,33 @@ export default function You() {
               <div className="text-xs text-charcoal-muted">
                 Manage verified places and owner tools
               </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-charcoal-muted shrink-0" />
+          </Card>
+        )}
+
+        {/* Supporter operations (2026-12-21): gift months, list Supporters. */}
+        {ownerQuery.data === true && (
+          <Card
+            interactive
+            padding="md"
+            tabIndex={0}
+            aria-label="Open Supporter operations"
+            onClick={() => navigate("/owner/supporters")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                navigate("/owner/supporters");
+              }
+            }}
+            className="flex items-center gap-3"
+          >
+            <div className="w-10 h-10 rounded-card bg-soft-green text-primary flex items-center justify-center">
+              <HeartHandshake className="w-5 h-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-semibold text-charcoal">Supporter operations</div>
+              <div className="text-xs text-charcoal-muted">Gift Supporter months and see who supports</div>
             </div>
             <ChevronRight className="w-5 h-5 text-charcoal-muted shrink-0" />
           </Card>

@@ -3032,6 +3032,8 @@ export type Database = {
           is_active_host: boolean
           onboarding_completed: boolean
           pronouns: string | null
+          supporter_since: string | null
+          supporter_until: string | null
           updated_at: string
         }
         Insert: {
@@ -3051,6 +3053,8 @@ export type Database = {
           is_active_host?: boolean
           onboarding_completed?: boolean
           pronouns?: string | null
+          supporter_since?: string | null
+          supporter_until?: string | null
           updated_at?: string
         }
         Update: {
@@ -3070,6 +3074,8 @@ export type Database = {
           is_active_host?: boolean
           onboarding_completed?: boolean
           pronouns?: string | null
+          supporter_since?: string | null
+          supporter_until?: string | null
           updated_at?: string
         }
         Relationships: [
