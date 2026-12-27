@@ -16,6 +16,7 @@ import { RequireOwner } from "@/components/app/RequireOwner";
 import { isRetryableRead } from "@/lib/errors";
 import { AppThemeProvider } from "@/components/theme/AppThemeProvider";
 import { NativeAuthBridge } from "@/components/auth/NativeAuthBridge";
+import { NativeDeepLinkBridge } from "@/components/auth/NativeDeepLinkBridge";
 
 // Eagerly load the two most common landing routes so first paint after
 // auth/onboarding does not pay a code-split cost.
@@ -226,6 +227,7 @@ const App = () => (
           <Sonner />
           <BrowserRouter>
             <NativeAuthBridge />
+            <NativeDeepLinkBridge />
             <NavigationBehavior />
             <AppShell>
               <Suspense fallback={<RouteFallback />}>

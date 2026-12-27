@@ -1,0 +1,17 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["J9LKCL8Y7H.app.veggiemeet.ios"],
+        "components": [
+          { "/": "/~oauth/*", "exclude": true, "comment": "Web OAuth callbacks stay in the browser" },
+          { "/": "/auth/*", "exclude": true },
+          { "/": "/meetup/*", "comment": "Shared Meetup links" },
+          { "/": "/veggie/*", "comment": "Member profiles" },
+          { "/": "/place/*", "comment": "Community Places" },
+          { "/": "/challenge/*", "comment": "Challenges" }
+        ]
+      }
+    ]
+  }
+}

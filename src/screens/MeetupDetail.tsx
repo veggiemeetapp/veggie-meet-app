@@ -38,6 +38,7 @@ import {
 } from "@/lib/backend";
 import { fetchMeetupLifecycle, lifecycleLabel } from "@/lib/meetupLifecycle";
 import { meetupShareUrl } from "@/lib/share";
+import { OpenInAppBanner } from "@/components/app/OpenInAppBanner";
 
 import { useAuth } from "@/hooks/useAuth";
 import { useStickyPanelHeight } from "@/hooks/useStickyPanelHeight";
@@ -246,6 +247,7 @@ export default function MeetupDetail() {
 
   return (
     <div style={{ paddingBottom: contentClearance }}>
+      {isRealMeetup && <OpenInAppBanner label="Open this Meetup in the VeggieMeet app" />}
 
       <MeetupHero
         imageUrl={meetup.coverImageUrl}
